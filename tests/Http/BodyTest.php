@@ -9,7 +9,8 @@ class BodyTest extends HttpTestCase {
     public static function methodsWithBody() {
         return [
             'POST' => ['POST', '/app/forms', 'POST /forms'],
-            'PUT' => ['PUT', '/app/forms/12', 'PUT /forms/:forms']
+            'PUT' => ['PUT', '/app/forms/12', 'PUT /forms/:forms'],
+            'PATCH' => ['PATCH', '/app/forms/12', 'PATCH /forms/:forms']
         ];
     }
 
@@ -61,6 +62,22 @@ class BodyTest extends HttpTestCase {
     public function testInvalidRawBodyReturns400($body) {
         $this->assertError(400, 'invalid_body', $this->sendJson('POST', '/app/forms', $body));
         $this->assertError(400, 'invalid_body', $this->sendJson('PUT', '/app/forms/12', $body));
+        $this->assertNoHandlerRan();
+    }
+
+    #[Group('CRUD-25')]
+    public function testPatchReceivesTheJsonBodyLikePut() {
+        $data = $this->assertHandled('PATCH /forms/:forms', $this->sendJson('PATCH', '/app/forms/12?a=1', '{"name":null}'));
+
+        $this->assertSame(['forms' => '12'], $data['urlParams']);
+        $this->assertSame(['name' => null], $data['body']);
+        $this->assertNull($data['query']);
+    }
+
+    #[Group('CRUD-25')]
+    #[DataProvider('invalidBodies')]
+    public function testInvalidPatchBodyReturns400($body) {
+        $this->assertError(400, 'invalid_body', $this->sendJson('PATCH', '/app/forms/12', $body));
         $this->assertNoHandlerRan();
     }
 

@@ -18,6 +18,7 @@
 
 ### Added
 
+- `PATCH` support: `$router->patch()`. The request body works the same way as for `PUT`. (CRUD-25)
 - `$router->before()`: a hook that runs before every handler and can stop the request. The matched route is available as `$request->matchedRoute`. (CRUD-21)
 - `CORS_ALLOWED_ORIGINS` setting: the list of origins that can read the responses. (CRUD-14)
 - `OPTIONS` requests to a known route are answered with `204` and an `Allow` header, including the CORS preflight headers for allowed origins. The `Allow` header of a `405` response lists `OPTIONS` too. (CRUD-14)

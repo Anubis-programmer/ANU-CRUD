@@ -114,7 +114,7 @@ This file is required because calls which don't start with `/app/` will default 
         - To remove space between words, use <strong>kebab-case</strong> style (underscores are usually not visible when used as hyperlinks, because they are often underlined)!
         - Paths can indicate hierarchy of subresources (i.e.: <code>friends/:friends/posts</code>) but should not use more than <strong>2 levels</strong>.
         Every second parameter (i.e.: the second and fourth) is a (dynamic) identifier relating to the previous parameter ("<i>noun</i>"), i.e.: <code>friends/:friends/posts/:posts</code>.
-        It is marked within the URL schema (the first argument of the 4 supported router methods) starting the '<code>:</code>' followed by the string value of the previous parameter
+        It is marked within the URL schema (the first argument of the 5 supported router methods) starting the '<code>:</code>' followed by the string value of the previous parameter
         ("<i>noun</i>", i.e.: <code>posts/:posts</code> URL schema will refer to <code>posts/1234</code> API call)
         - <i>URL query</i> can be used - typically used for search and filtering  (i.e.: <code>?page=0&limit=10</code>)
 
@@ -158,7 +158,7 @@ $router->run();
 
 <h3 id="router-methods">Router methods</h3>
 
-- There are <strong>4 methods</strong> ("<i>HTTP verbs</i>") to support <strong>CRUD</strong> (<strong>C</strong>reate - <strong>R</strong>ead - <strong>U</strong>pdate - <strong>D</strong>elete):
+- There are <strong>5 methods</strong> ("<i>HTTP verbs</i>") to support <strong>CRUD</strong> (<strong>C</strong>reate - <strong>R</strong>ead - <strong>U</strong>pdate - <strong>D</strong>elete):
     - <strong>Create</strong> can be achieved using <strong>POST</strong> HTTP method (accessible as <code>$router->post()</code>).
         - Can have <strong>request body</strong> which is an associative array, accessible via <code>$request->getBody()</code> (parsed from HTTP Request body)
         - Can have access to the uploaded files (if any) via <code>$request->getFiles()</code>
@@ -166,8 +166,11 @@ $router->run();
     - <strong>Read</strong> can be achieved using <strong>GET</strong> HTTP method (accessible as <code>$router->get()</code>).
         - Can have <strong>URL query params</strong> which is an associative array accessible via <code>$request->getUrlQueryParams()</code> (parsed from the query part of the URL, i.e.: <code>/link?key1=val1&Key2=val2</code>)
         - <strong>Example</strong> -- Getting multiple items or data of a requested item (usually referred by an <strong>ID</strong> attribute)
-    - <strong>Update</strong> can be achieved using <strong>PUT</strong> HTTP method (accessible as <code>$router->put()</code>).
+    - <strong>Update</strong> can be achieved using <strong>PUT</strong> or <strong>PATCH</strong> HTTP method (accessible as <code>$router->put()</code> and <code>$router->patch()</code>).
         - Can have <strong>request body</strong> which is an associative array, accessible via <code>$request->getBody()</code> (parsed from HTTP Request body)
+        - Use <strong>PUT</strong> to replace the whole entry: the client sends every field, and a missing field is cleared or gets its default value.
+        - Use <strong>PATCH</strong> to change a part of the entry: the client sends only the fields to change, and the other fields keep their value.
+        - The framework handles the two methods in the same way, the handler is responsible for the difference. In a <strong>PATCH</strong> handler, check the sent fields with <code>array_key_exists()</code>, because <code>isset()</code> does not find a field that is set to <code>null</code>.
         - <strong>Example</strong> -- Updating an existing entry (we refer to the entry we want to modify using an <strong>ID</strong> attribute)
     - <strong>Delete</strong> can be achieved using <strong>DELETE</strong> HTTP method (accessible as <code>$router->delete()</code>).
         - Can have <strong>URL query params</strong> which is an associative array accessible via <code>$request->getUrlQueryParams()</code> (parsed from the query part of the URL, i.e.: <code>/link?key1=val1&Key2=val2</code>)
@@ -177,7 +180,7 @@ $router->run();
 
 - The <strong>URL params</strong> (those are parts of the end-point URL) can <strong>ALWAYS</strong> be accessed using the <code>$request->urlParams</code> associative array<br>
 (i.e.: <code>'/images/:images'</code> can be accessed as <code>$request->urlParams['images']</code>).
-- If handling  <strong>POST</strong> or <strong>PUT</strong> requests, the <strong>request body</strong> sent to server can be accessed as an associative array using <code>$request->getBody()</code>.
+- If handling <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> requests, the <strong>request body</strong> sent to server can be accessed as an associative array using <code>$request->getBody()</code>.
     - The body must be a JSON object or array. In a <strong>POST</strong> form, send the JSON in the <code>data</code> field.
     - If the body is invalid, the framework answers <code>400</code> and the handler does not run. If the body is missing, <code>getBody()</code> returns an empty array.
     - If file(s) were uploaded, you can access them via <code>$request->getFiles()</code>.<br>
@@ -186,7 +189,7 @@ $router->run();
 (i.e.: if <code>/posts?page=0&limit=10</code> has been called, <code>page</code> and <code>limit</code> query params will be accessible as <code>$request->getUrlQueryParams()['page']</code> and <code>$request->getUrlQueryParams()['limit']</code> respectively).
 - The <strong>URL params</strong> and the <strong>URL query params</strong> are already percent-decoded (i.e.: <code>?name=Kancs%C3%B3</code> is accessible as <code>Kancsó</code>), do not decode them again. They can contain any character, so escape them before printing them as HTML.
 
-<h4 id="accessing-url-params">Accessing <strong>URL params</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong> and <strong>DELETE</strong>)</h4>
+<h4 id="accessing-url-params">Accessing <strong>URL params</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong>, <strong>PATCH</strong> and <strong>DELETE</strong>)</h4>
 
 ```php
 $router->get(
@@ -232,7 +235,7 @@ $router->get("/posts", function($request) { // Full URL is '/posts?page=0&limit=
 });
 ```
 
-<h4 id="accessing-request-body">Accessing <strong>request body</strong> (supported HTTP methods: <strong>POST</strong> and <strong>PUT</strong>)</h4>
+<h4 id="accessing-request-body">Accessing <strong>request body</strong> (supported HTTP methods: <strong>POST</strong>, <strong>PUT</strong> and <strong>PATCH</strong>)</h4>
 
 ```php
 $router->post('/send-message', function($request) {
@@ -266,7 +269,7 @@ $router->post('/upload-images', function($request) {
 });
 ```
 
-<h4 id="accessing-server-values">Accessing <strong>server values</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong> and <strong>DELETE</strong>)</h4>
+<h4 id="accessing-server-values">Accessing <strong>server values</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong>, <strong>PATCH</strong> and <strong>DELETE</strong>)</h4>
 
 Use <code>$request->getServerValue($name, $default = null)</code> with the original <code>$_SERVER</code> key. If the key does not exist, <code>$default</code> is returned.<br>
 The values are returned unchanged, so escape them before printing them as HTML.
@@ -332,7 +335,7 @@ The errors sent by the framework have a JSON body in this format:
 
 | Status | <code>code</code> | When |
 |---|---|---|
-| <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong> or <strong>PUT</strong> request is not a JSON object or array |
+| <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> request is not a JSON object or array |
 | <code>404</code> | <code>not_found</code> | No route matches the request |
 | <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods and <code>OPTIONS</code> |
 | <code>500</code> | <code>internal_error</code> | The handler threw an exception or a PHP <code>Error</code> |

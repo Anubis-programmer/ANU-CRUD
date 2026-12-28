@@ -6,7 +6,7 @@ class Router {
     private $routes = [];
     private $beforeHooks = [];
     private $hasRun = false;
-    private $supportedHttpMethods = ["GET", "POST", "PUT", "DELETE"];
+    private $supportedHttpMethods = ["GET", "POST", "PUT", "PATCH", "DELETE"];
 
     function __construct(RequestInterface $request) {
         $this->request = $request;

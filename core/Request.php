@@ -12,6 +12,7 @@ class Request implements RequestInterface {
     private $uriParams;
     private $serverValues;
     private $parsedBody;
+    private $methodsWithBody = ["POST", "PUT", "PATCH"];
 
     public function __construct() {
         $this->urlParams = [];
@@ -112,7 +113,7 @@ class Request implements RequestInterface {
     }
 
     public function getUrlQueryParams() {
-        if($this->requestMethod == 'POST' || $this->requestMethod == 'PUT') {
+        if(in_array($this->requestMethod, $this->methodsWithBody)) {
             return null;
         } else if($this->requestMethod == 'GET' || $this->requestMethod == 'DELETE') {
             return $this->uriParams;
@@ -122,13 +123,13 @@ class Request implements RequestInterface {
     public function getBody() {
         if($this->requestMethod == 'GET' || $this->requestMethod == 'DELETE') {
             return null;
-        } else if($this->requestMethod == 'POST' || $this->requestMethod == 'PUT') {
+        } else if(in_array($this->requestMethod, $this->methodsWithBody)) {
             return $this->hasValidBody() ? $this->parsedBody : [];
         }
     }
 
     public function hasValidBody() {
-        if($this->requestMethod != 'POST' && $this->requestMethod != 'PUT') {
+        if(!in_array($this->requestMethod, $this->methodsWithBody)) {
             return true;
         }
 

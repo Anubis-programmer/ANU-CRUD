@@ -11,6 +11,7 @@ class RoutingTest extends HttpTestCase {
             'GET' => ['GET', '/app/forms', 'GET /forms'],
             'POST' => ['POST', '/app/forms', 'POST /forms'],
             'PUT' => ['PUT', '/app/forms/12', 'PUT /forms/:forms'],
+            'PATCH' => ['PATCH', '/app/forms/12', 'PATCH /forms/:forms'],
             'DELETE' => ['DELETE', '/app/forms/12', 'DELETE /forms/:forms']
         ];
     }
@@ -69,6 +70,18 @@ class RoutingTest extends HttpTestCase {
         $this->assertError(405, 'method_not_allowed', $response);
         $this->assertSame('GET, POST, OPTIONS', $response['headers']['allow']);
         $this->assertNoHandlerRan();
+    }
+
+    #[Group('CRUD-25')]
+    public function testAllowListsPatchOnlyWhereItIsRegistered() {
+        $this->assertSame(
+            'GET, PUT, PATCH, DELETE, OPTIONS',
+            $this->send('POST', '/app/forms/12')['headers']['allow']
+        );
+
+        $response = $this->send('PATCH', '/app/forms');
+        $this->assertError(405, 'method_not_allowed', $response);
+        $this->assertSame('GET, POST, OPTIONS', $response['headers']['allow']);
     }
 
     #[Group('CRUD-07')]

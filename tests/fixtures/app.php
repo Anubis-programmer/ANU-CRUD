@@ -38,6 +38,7 @@ $router->get('/forms', $handler('GET /forms'));
 $router->post('/forms', $handler('POST /forms'));
 $router->get('/forms/:forms', $handler('GET /forms/:forms'));
 $router->put('/forms/:forms', $handler('PUT /forms/:forms'));
+$router->patch('/forms/:forms', $handler('PATCH /forms/:forms'));
 $router->delete('/forms/:forms', $handler('DELETE /forms/:forms'));
 $router->get('/forms/new', $handler('GET /forms/new'));
 $router->get('/patterns/:patterns/variants/:variants', $handler('GET /patterns/:patterns/variants/:variants'));
