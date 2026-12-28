@@ -55,6 +55,14 @@ class RoutingTest extends HttpTestCase {
         $this->assertSame(['url' => 'mintak/grafikak'], $data['query']);
     }
 
+    #[Group('CRUD-26')]
+    public function testHandlerReceivesUnescapedValues() {
+        $data = $this->assertHandled('GET /forms/:forms', $this->send('GET', "/app/forms/O'Neil?a=x'y&b=2"));
+
+        $this->assertSame(['forms' => "O'Neil"], $data['urlParams']);
+        $this->assertSame(['a' => "x'y", 'b' => '2'], $data['query']);
+    }
+
     #[Group('CRUD-08')]
     public function testBaseUriIsOnlyRemovedFromTheStartOfThePath() {
         $data = $this->assertHandled('GET /forms/:forms', $this->send('GET', '/app/forms/app'));

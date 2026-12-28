@@ -46,11 +46,11 @@ class Request implements RequestInterface {
     }
 
     private function parseRequestUri($uri) {
-        $uriParts = explode('?', htmlspecialchars($uri), 2);
+        $uriParts = explode('?', $uri, 2);
         $route = $uriParts[0];
 
         if(count($uriParts) > 1) {
-            $this->setUriParams(explode('&amp;', $uriParts[1]));
+            $this->setUriParams(explode('&', $uriParts[1]));
         }
 
         $this->setJSONResponseHeader($route);

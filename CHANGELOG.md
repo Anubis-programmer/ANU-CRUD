@@ -15,6 +15,7 @@
 - No `Access-Control-Allow-Origin: *` header is sent any more. If another domain calls your API from a browser, add its origin to `CORS_ALLOWED_ORIGINS` in `core/config.php`. (CRUD-14)
 - `RequestInterface` has a new method, `getServerValue()`. (CRUD-14)
 - HTTP method names are case-sensitive now, as in the HTTP standard: a `put` request no longer reaches a `PUT` route. Such a request skipped the body check before. (CRUD-21)
+- URL params, URL query params and `$request->requestUri` are now raw values, they are no longer HTML-escaped (`O'Neil` arrived as `O&#039;Neil` before). Escape them with `htmlspecialchars()` where you print HTML, and use prepared statements for SQL. Values saved to a database by an earlier version can contain escaped text. (CRUD-26)
 
 ### Added
 

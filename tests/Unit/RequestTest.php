@@ -138,6 +138,34 @@ class RequestTest extends TestCase {
         $this->assertSame($expected, $this->createRequest("/app/forms$query")->getUrlQueryParams());
     }
 
+    public static function specialCharacters() {
+        return [
+            'apostrophe' => ["O'Neil"],
+            'double quote' => ['a"b'],
+            'angle brackets' => ['<b>'],
+            'HTML entity' => ['&lt;']
+        ];
+    }
+
+    #[Group('CRUD-26')]
+    #[DataProvider('specialCharacters')]
+    public function testValueIsNotEscaped($value) {
+        $encoded = rawurlencode($value);
+        $request = $this->createRequest("/app/forms/$encoded?a=$encoded");
+
+        $this->assertSame([$value], array_column($request->urlParams, 'value'));
+        $this->assertSame(['a' => $value], $request->getUrlQueryParams());
+    }
+
+    #[Group('CRUD-26')]
+    public function testUnencodedSpecialCharactersAreNotEscaped() {
+        $request = $this->createRequest("/app/forms/O'Neil?a=x'y&b=<\"2\">");
+
+        $this->assertSame("/forms/O'Neil", $request->requestUri);
+        $this->assertSame(["O'Neil"], array_column($request->urlParams, 'value'));
+        $this->assertSame(['a' => "x'y", 'b' => '<"2">'], $request->getUrlQueryParams());
+    }
+
     #[Group('CRUD-01')]
     public function testServerValue() {
         $request = $this->createRequest('/app/forms');
