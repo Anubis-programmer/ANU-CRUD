@@ -60,6 +60,42 @@ $router->get('/error', function() {
     return undefined_secret_function();
 });
 
+if($scenario === 'hooks') {
+    foreach(['first', 'second'] as $name) {
+        $router->before(function($request) use ($name) {
+            error_log("HOOK $name: {$request->requestMethod} {$request->matchedRoute}");
+            $action = $request->getUrlQueryParams()[$name] ?? null;
+
+            if($action === 'stop') {
+                http_response_code(403);
+
+                return json_encode(['stoppedBy' => $name, 'urlParams' => $request->urlParams]);
+            }
+
+            if($action === 'throw') {
+                throw new Exception('secret detail');
+            }
+        });
+    }
+}
+
+if($scenario === 'deny-by-default') {
+    $rules = [
+        'GET /forms' => true,
+        'POST /forms' => true
+    ];
+
+    $router->before(function($request) use ($rules) {
+        if(isset($rules["{$request->requestMethod} {$request->matchedRoute}"])) {
+            return null;
+        }
+
+        http_response_code(403);
+
+        return json_encode(['error' => ['code' => 'forbidden', 'message' => 'Forbidden']]);
+    });
+}
+
 if($scenario === 'exit') {
     echo 'denied';
     exit;

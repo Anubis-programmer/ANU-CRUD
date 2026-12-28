@@ -7,6 +7,7 @@ class Request implements RequestInterface {
     public $requestMethod;
     public $requestUri;
     public $requestUriSchema;
+    public $matchedRoute;
     public $serverProtocol;
     private $uriParams;
     private $serverValues;

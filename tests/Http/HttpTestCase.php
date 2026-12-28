@@ -34,6 +34,10 @@ abstract class HttpTestCase extends TestCase {
     }
 
     protected function setUp(): void {
+        $this->clearLog();
+    }
+
+    protected function clearLog() {
         file_put_contents(self::$logFile, '');
     }
 

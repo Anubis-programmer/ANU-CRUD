@@ -46,6 +46,9 @@
                 <a href="#accessing-server-values">Accessing server values</a>
             </li>
             <li>
+                <a href="#before-hooks">Running a check before every handler</a>
+            </li>
+            <li>
                 <a href="#error-format">Error format</a>
             </li>
             <li>
@@ -151,7 +154,7 @@ $router->run();
 
 - Always call <code>$router->run()</code> on the <strong>last line</strong> of <strong>app.php</strong>. It handles the request, without it no handler runs and the response is empty.
 - Routes registered after <code>$router->run()</code> are ignored, and calling it again does nothing.
-- To stop a request (i.e.: in an access check), call <code>exit</code> before <code>$router->run()</code>.
+- For access checks, use a <a href="#before-hooks"><code>before</code> hook</a>. Calling <code>exit</code> before <code>$router->run()</code> stops the request too.
 
 <h3 id="router-methods">Router methods</h3>
 
@@ -282,6 +285,43 @@ $router->get('/client-info', function($request) {
 
 The <code>requestMethod</code>, <code>requestUri</code>, <code>requestUriSchema</code> and <code>serverProtocol</code> values are also available as properties (i.e.: <code>$request->requestMethod</code>).
 
+<h4 id="before-hooks">Running a check <strong>before every handler</strong></h4>
+
+Use <code>$router->before()</code> for login, permission or logging code. The hook receives the same <code>$request</code> as the handler:
+
+```php
+$router->before(function($request) {
+    // Return null to continue, or a response to stop
+});
+```
+
+- The hooks run in the order of registration, after the route is matched and before the request body is checked. They do not run for <code>404</code>, <code>405</code> and <code>OPTIONS</code> responses.
+- If a hook returns anything other than <code>null</code> (even <code>false</code>), it is sent as the response. The remaining hooks and the handler do not run. Set the status with <code>http_response_code()</code>, otherwise it is <code>200</code>.
+- If a hook throws, the response is <code>500</code> and the handler does not run.
+- <code>$request->requestMethod</code> is the method (i.e.: <code>PUT</code>), <code>$request->matchedRoute</code> is the route as you registered it, without the <code>/</code> at the end (i.e.: <code>/forms/:forms</code>).
+- Use <code>matchedRoute</code> in access checks, not <code>requestUriSchema</code>. The latter is made from the URL, so it is <code>/forms/:forms</code> even if the <code>/forms/new</code> route handles the request.
+
+<strong>Example</strong> - <i>deny by default</i>: an endpoint without a rule is refused, so a forgotten rule does not leave it open.
+
+```php
+$rules = [
+    'POST /login' => 'public',
+    'GET /forms' => 'public',
+    'PUT /forms/:forms' => 'user'
+];
+
+$router->before(function($request) use ($rules) {
+    $rule = $rules["{$request->requestMethod} {$request->matchedRoute}"] ?? null;
+
+    if($rule === 'public' || ($rule === 'user' && isset($_SESSION['userId']))) {
+        return null;
+    }
+
+    http_response_code(403);
+    return json_encode(['error' => ['code' => 'forbidden', 'message' => 'Forbidden']]);
+});
+```
+
 <h4 id="error-format"><strong>Error format</strong></h4>
 
 The errors sent by the framework have a JSON body in this format:
@@ -310,7 +350,7 @@ define('CORS_ALLOWED_ORIGINS', ['https://my-frontend.com', 'http://localhost:300
 
 - An origin is the scheme, the host and the port (if it is not the default one), without a <code>/</code> at the end. It must match exactly, wildcards are not supported.
 - The framework answers <code>OPTIONS</code> requests of known routes with <code>204</code>, no handler runs.
-- The browser sends the preflight <code>OPTIONS</code> request without cookies and without the <code>Authorization</code> header. If you have an access check in <strong>app.php</strong>, let the <code>OPTIONS</code> requests through.
+- The browser sends the preflight <code>OPTIONS</code> request without cookies and without the <code>Authorization</code> header. <code>before</code> hooks do not run for it. If you have an access check outside the hooks in <strong>app.php</strong>, let the <code>OPTIONS</code> requests through.
 
 <strong>Example</strong> - <i>login and logout functionalities</i>:
 

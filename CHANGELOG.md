@@ -14,9 +14,11 @@
 - A request to a known route with a method that is not registered for it now returns `405` with an `Allow` header, it was `404` before. (CRUD-07)
 - No `Access-Control-Allow-Origin: *` header is sent any more. If another domain calls your API from a browser, add its origin to `CORS_ALLOWED_ORIGINS` in `core/config.php`. (CRUD-14)
 - `RequestInterface` has a new method, `getServerValue()`. (CRUD-14)
+- HTTP method names are case-sensitive now, as in the HTTP standard: a `put` request no longer reaches a `PUT` route. Such a request skipped the body check before. (CRUD-21)
 
 ### Added
 
+- `$router->before()`: a hook that runs before every handler and can stop the request. The matched route is available as `$request->matchedRoute`. (CRUD-21)
 - `CORS_ALLOWED_ORIGINS` setting: the list of origins that can read the responses. (CRUD-14)
 - `OPTIONS` requests to a known route are answered with `204` and an `Allow` header, including the CORS preflight headers for allowed origins. The `Allow` header of a `405` response lists `OPTIONS` too. (CRUD-14)
 

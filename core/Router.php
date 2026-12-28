@@ -4,6 +4,7 @@ class Router {
     private $request;
     public $urlParams;
     private $routes = [];
+    private $beforeHooks = [];
     private $hasRun = false;
     private $supportedHttpMethods = ["GET", "POST", "PUT", "DELETE"];
 
@@ -22,7 +23,11 @@ class Router {
             return;
         }
 
-        $this->routes[strtolower($name)][$this->formatRoute($route)] = $method;
+        $this->routes[strtoupper($name)][$this->formatRoute($route)] = $method;
+    }
+
+    public function before(callable $hook) {
+        array_push($this->beforeHooks, $hook);
     }
 
     private function formatRoute($route) {
@@ -97,12 +102,30 @@ class Router {
         echo json_encode(['error' => ['code' => $code, 'message' => $message]]);
     }
 
+    private function handleRequest($method) {
+        foreach($this->beforeHooks as $hook) {
+            $response = call_user_func($hook, $this->request);
+
+            if(!is_null($response)) {
+                return $response;
+            }
+        }
+
+        if(!$this->request->hasValidBody()) {
+            $this->sendError(400, 'invalid_body', 'The request body must be a JSON object or array');
+
+            return null;
+        }
+
+        return call_user_func($method, $this->request);
+    }
+
     private function callHandler($method) {
         $bufferLevel = ob_get_level();
         ob_start();
 
         try {
-            echo call_user_func_array($method, array($this->request));
+            echo $this->handleRequest($method);
         } catch(Throwable $exception) {
             while(ob_get_level() > $bufferLevel) {
                 ob_end_clean();
@@ -119,20 +142,28 @@ class Router {
         }
     }
 
-    private function findHandler($httpMethod) {
+    private function findRoute($httpMethod) {
         $methodDictionary = $this->routes[$httpMethod] ?? [];
-        $formattedRoute = $this->formatRoute($this->request->requestUri);
-        $formattedRouteSchema = $this->formatRoute($this->request->requestUriSchema);
+        $candidates = [
+            $this->formatRoute($this->request->requestUri),
+            $this->formatRoute($this->request->requestUriSchema)
+        ];
 
-        return $methodDictionary[$formattedRoute] ?? $methodDictionary[$formattedRouteSchema] ?? null;
+        foreach($candidates as $route) {
+            if(isset($methodDictionary[$route])) {
+                return $route;
+            }
+        }
+
+        return null;
     }
 
     private function findAllowedMethods() {
         $allowedMethods = [];
 
         foreach(array_keys($this->routes) as $httpMethod) {
-            if(!is_null($this->findHandler($httpMethod))) {
-                array_push($allowedMethods, strtoupper($httpMethod));
+            if(!is_null($this->findRoute($httpMethod))) {
+                array_push($allowedMethods, $httpMethod);
             }
         }
 
@@ -149,7 +180,7 @@ class Router {
         }
 
         $this->hasRun = true;
-        $method = $this->findHandler(strtolower($this->request->requestMethod));
+        $route = $this->findRoute($this->request->requestMethod);
 
         for($i = 0; $i < count($this->request->urlParams); $i++) {
             $this->urlParams[
@@ -163,7 +194,7 @@ class Router {
 
         $this->request->urlParams = $this->urlParams;
 
-        if(is_null($method)) {
+        if(is_null($route)) {
             $allowedMethods = $this->findAllowedMethods();
 
             if(empty($allowedMethods)) {
@@ -177,13 +208,8 @@ class Router {
             return;
         }
 
-        if(!$this->request->hasValidBody()) {
-            $this->sendError(400, 'invalid_body', 'The request body must be a JSON object or array');
-
-            return;
-        }
-
-        $this->callHandler($method);
+        $this->request->matchedRoute = $route;
+        $this->callHandler($this->routes[$this->request->requestMethod][$route]);
     }
 }
 
