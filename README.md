@@ -162,6 +162,7 @@ $router = new Router(new Request);
     Only works with <strong>POST</strong> requests.
 - If handling <strong>GET</strong> or <strong>DELETE</strong> HTTP requests, the <strong>URL query params</strong> can be accessed as an associative array using <code>$request->getUrlQueryParams()</code><br>
 (i.e.: if <code>/posts?page=0&limit=10</code> has been called, <code>page</code> and <code>limit</code> query params will be accessible as <code>$request->getUrlQueryParams()['page']</code> and <code>$request->getUrlQueryParams()['limit']</code> respectively).
+- The <strong>URL params</strong> and the <strong>URL query params</strong> are already percent-decoded (i.e.: <code>?name=Kancs%C3%B3</code> is accessible as <code>Kancsó</code>), do not decode them again. They can contain any character, so escape them before printing them as HTML.
 
 <h4 id="accessing-url-params">Accessing <strong>URL params</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong> and <strong>DELETE</strong>)</h4>
 

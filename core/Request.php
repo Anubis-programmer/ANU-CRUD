@@ -21,7 +21,7 @@ class Request implements RequestInterface {
     private function setUriParams($uriParams) {
         foreach($uriParams as $uri) {
             $uriParts = explode('=', $uri, 2);
-            $this->uriParams[$uriParts[0]] = $uriParts[1];
+            $this->uriParams[urldecode($uriParts[0])] = urldecode($uriParts[1]);
         }
     }
 
@@ -67,7 +67,7 @@ class Request implements RequestInterface {
                 if(array_key_exists($i + 1, $urlArray)) {
                     array_push($this->urlParams, [
                         'label' => $label,
-                        'value' => $urlArray[$i + 1]
+                        'value' => rawurldecode($urlArray[$i + 1])
                     ]);
                 }
             }

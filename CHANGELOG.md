@@ -5,6 +5,7 @@
 ### Breaking changes
 
 - Server values are no longer copied into properties of `Request`. Read them with `getServerValue()` and the original `$_SERVER` key: `$request->remoteAddr` becomes `$request->getServerValue('REMOTE_ADDR')`. The `requestMethod`, `requestUri`, `requestUriSchema` and `serverProtocol` properties are still available. (CRUD-01)
+- URL params and URL query params are now percent-decoded. Remove any `urldecode()` or `rawurldecode()` call from your handlers, otherwise the values are decoded twice. Decoded values can contain any character (such as `<`, `"` or `/`), so escape them before using them in HTML, and validate them before using them in file paths. (CRUD-03)
 
 ### Fixed
 
