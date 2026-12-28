@@ -41,6 +41,11 @@ class Router {
         $this->sendError(404, 'not_found', 'Not found');
     }
 
+    private function methodNotAllowedHandler($allowedMethods) {
+        header('Allow: ' . implode(', ', $allowedMethods));
+        $this->sendError(405, 'method_not_allowed', 'Method not allowed');
+    }
+
     private function sendError($status, $code, $message) {
         if(headers_sent()) {
             return;
@@ -78,18 +83,28 @@ class Router {
         }
     }
 
-    function resolve() {
-        $methodDictionary = $this->routes[strtolower($this->request->requestMethod)] ?? [];
-        
+    private function findHandler($httpMethod) {
+        $methodDictionary = $this->routes[$httpMethod] ?? [];
         $formattedRoute = $this->formatRoute($this->request->requestUri);
         $formattedRouteSchema = $this->formatRoute($this->request->requestUriSchema);
-        $method = null;
 
-        if(array_key_exists($formattedRoute, $methodDictionary)) {
-            $method = $methodDictionary[$formattedRoute];
-        } else {
-            $method = $methodDictionary[$formattedRouteSchema] ?? null;
+        return $methodDictionary[$formattedRoute] ?? $methodDictionary[$formattedRouteSchema] ?? null;
+    }
+
+    private function findAllowedMethods() {
+        $allowedMethods = [];
+
+        foreach(array_keys($this->routes) as $httpMethod) {
+            if(!is_null($this->findHandler($httpMethod))) {
+                array_push($allowedMethods, strtoupper($httpMethod));
+            }
         }
+
+        return $allowedMethods;
+    }
+
+    function resolve() {
+        $method = $this->findHandler(strtolower($this->request->requestMethod));
 
         for($i = 0; $i < count($this->request->urlParams); $i++) {
             $this->urlParams[
@@ -104,7 +119,13 @@ class Router {
         $this->request->urlParams = $this->urlParams;
 
         if(is_null($method)) {
-            $this->defaultRequestHandler();
+            $allowedMethods = $this->findAllowedMethods();
+
+            if(empty($allowedMethods)) {
+                $this->defaultRequestHandler();
+            } else {
+                $this->methodNotAllowedHandler($allowedMethods);
+            }
 
             return;
         }

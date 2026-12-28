@@ -280,6 +280,7 @@ The errors sent by the framework have a JSON body in this format:
 |---|---|---|
 | <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong> or <strong>PUT</strong> request is not a JSON object or array |
 | <code>404</code> | <code>not_found</code> | No route matches the request |
+| <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods |
 | <code>500</code> | <code>internal_error</code> | The handler threw an exception or a PHP <code>Error</code> |
 
 The details of a <code>500</code> error are never sent to the client, you can find them in the PHP error log.<br>

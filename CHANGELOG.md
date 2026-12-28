@@ -10,6 +10,7 @@
 - The output of a handler is buffered until the handler returns. A handler that streams its response must call `ob_end_flush()` first. (CRUD-06)
 - A `POST` or `PUT` request whose body is not a JSON object or array now returns `400`, and the handler does not run. This includes forms and files sent with `PUT`, because PHP only parses forms for `POST`. Their content was silently dropped from `getBody()` before. A missing body is still valid. (CRUD-05)
 - `RequestInterface` has a new method, `hasValidBody()`. (CRUD-05)
+- A request to a known route with a method that is not registered for it now returns `405` with an `Allow` header, it was `404` before. (CRUD-07)
 
 ### Fixed
 
@@ -18,3 +19,4 @@
 - A `/` or a second `?` in the query string no longer changes the route or cuts the parameter value. (CRUD-02)
 - A query parameter without a value (`?aktiv`) no longer raises a warning, its value is an empty string. Parameters without a name are ignored. (CRUD-04)
 - An uncaught exception or PHP `Error` in a handler now returns `500` in the common error format, without internal details. The details are written to the PHP error log. (CRUD-06)
+- `BASE_URI` (`app`) is removed only from the start of the path, so `/app/forms/app` reaches `/forms/:forms` with `forms = "app"`. (CRUD-08)

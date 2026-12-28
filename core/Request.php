@@ -61,9 +61,13 @@ class Request implements RequestInterface {
         foreach($urlParts as $url) {
             $trimmedValue = trim($url);
 
-            if(strlen($trimmedValue) != 0 && $trimmedValue != BASE_URI) {
+            if(strlen($trimmedValue) != 0) {
                 array_push($urlArray, $trimmedValue);
             }
+        }
+
+        if(count($urlArray) > 0 && $urlArray[0] === BASE_URI) {
+            array_shift($urlArray);
         }
 
         if(count($urlArray) >= 2) {
