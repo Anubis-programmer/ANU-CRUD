@@ -14,7 +14,7 @@
         <a href="#htaccess">The .htaccess file</a>
     </li>
     <li>
-        <a href="#index">The index.html file</a>
+        <a href="#index">The index.php file</a>
     </li>
     <li>
         <a href="#app">The app.php file</a>
@@ -68,8 +68,8 @@
 
 <br>
 
-To use <strong><code>ANU-CRUD</code> PHP</strong> backend server application, you will always need an <strong>index.html</strong>, an <strong>app.php</strong> and a <strong>.htaccess</strong> file.
-- The <strong>index.html</strong> file is responsible for the presentation.
+To use <strong><code>ANU-CRUD</code> PHP</strong> backend server application, you will always need an <strong>index.php</strong>, an <strong>app.php</strong> and a <strong>.htaccess</strong> file.
+- The <strong>index.php</strong> file is responsible for the presentation.
 - The <strong>app.php</strong> file handles the API calls.
 - The <strong>.htaccess</strong> file contains settings in order to call end-points using a CRUD URL syntax.
 
@@ -86,25 +86,52 @@ With the settings below, handle backend calls in <strong>app.php</strong> file.
         RewriteEngine on
         RewriteBase /
         RewriteRule ^app/(.*)$ app.php?q=$1 [NC,L]
+        RewriteRule ^$ index.php [L]
         RewriteCond %{REQUEST_FILENAME} -f [OR]
         RewriteCond %{REQUEST_FILENAME} -d
         RewriteRule ^ - [L]
-        RewriteRule ^ index.html [L]
+        RewriteRule ^ index.php [L]
     </IfModule>
     ```
 
 <br>
 
-<h2 id="index">The <strong>index.html</strong> file</h2>
+<h2 id="index">The <strong>index.php</strong> file</h2>
 
-This file is required because calls which don't start with `/app/` will default to index.html.
+This file is required because calls which don't start with `/app/` and don't point to an existing file or folder will default to index.php.
+
+- By default it prints the same HTML for every URL with status <code>200</code>, the UI routing stays in the frontend.
+- Your application can set the page title, the metadata and the status for a URL here. The framework does not know which UI URLs exist, so it does not send <code>404</code> for them.
+
+<strong>Example</strong> - <i>page title and 404 status</i> (at the top of <strong>index.php</strong>):
+
+```php
+<?php
+
+$titles = [
+    '/' => 'Home',
+    '/about' => 'About us'
+];
+
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$title = $titles[$path] ?? null;
+
+if(is_null($title)) {
+    http_response_code(404);
+    $title = 'Page not found';
+}
+
+?>
+```
+
+Then print the title in the HTML: <code>&lt;title>&lt;?= htmlspecialchars($title) ?>&lt;/title></code>
 
 <br>
 
 <h2 id="app">The <strong>app.php</strong> file</h2>
 
 - This file will handle all URI calls within your domain.
-- When UI routing framework is used (SPA), always include the <strong>index.html</strong> file to avoid 404 when reloading the page on a UI route other than index.
+- When UI routing framework is used (SPA), always include the <strong>index.php</strong> file to avoid 404 when reloading the page on a UI route other than index.
 - When an <strong>XMLHttpRequest</strong> is triggered, it must start with <code>/app/</code> on the UI side (you can handle <code>/app/my-endpoint</code> on the server side as <code>/my-endpoint</code>).
 - When dynamic URL-parts are used (e.g.: <code>/users/:users</code>), always keep in mind that every second parameter will be handled as a dynamic part (if exists - see next point).
 - <strong><code>ANU-CRUD</code> PHP</strong> framework follows the CRUD URL design best practices:

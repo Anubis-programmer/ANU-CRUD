@@ -16,6 +16,7 @@
 - `RequestInterface` has a new method, `getServerValue()`. (CRUD-14)
 - HTTP method names are case-sensitive now, as in the HTTP standard: a `put` request no longer reaches a `PUT` route. Such a request skipped the body check before. (CRUD-21)
 - URL params, URL query params and `$request->requestUri` are now raw values, they are no longer HTML-escaped (`O'Neil` arrived as `O&#039;Neil` before). Escape them with `htmlspecialchars()` where you print HTML, and use prepared statements for SQL. Values saved to a database by an earlier version can contain escaped text. (CRUD-26)
+- `index.php` replaces `index.html` as the entry point of the UI. Rename your `index.html` to `index.php`, delete the old file, and update your `.htaccess`. If your HTML contains `<?` (such as `<?xml`), check that PHP does not run it. (CRUD-27)
 
 ### Added
 

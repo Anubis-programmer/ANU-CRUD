@@ -2,8 +2,9 @@
   RewriteEngine on
   RewriteBase /
   RewriteRule ^app/(.*)$ app.php?q=$1 [NC,L]
+  RewriteRule ^$ index.php [L]
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d
   RewriteRule ^ - [L]
-  RewriteRule ^ index.html [L]
+  RewriteRule ^ index.php [L]
 </IfModule>
