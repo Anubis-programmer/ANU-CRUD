@@ -45,6 +45,9 @@
             <li>
                 <a href="#accessing-server-values">Accessing server values</a>
             </li>
+            <li>
+                <a href="#error-format">Error format</a>
+            </li>
         </ul>
     </ul>
 </ul>
@@ -158,6 +161,8 @@ $router = new Router(new Request);
 - The <strong>URL params</strong> (those are parts of the end-point URL) can <strong>ALWAYS</strong> be accessed using the <code>$request->urlParams</code> associative array<br>
 (i.e.: <code>'/images/:images'</code> can be accessed as <code>$request->urlParams['images']</code>).
 - If handling  <strong>POST</strong> or <strong>PUT</strong> requests, the <strong>request body</strong> sent to server can be accessed as an associative array using <code>$request->getBody()</code>.
+    - The body must be a JSON object or array. In a <strong>POST</strong> form, send the JSON in the <code>data</code> field.
+    - If the body is invalid, the framework answers <code>400</code> and the handler does not run. If the body is missing, <code>getBody()</code> returns an empty array.
     - If file(s) were uploaded, you can access them via <code>$request->getFiles()</code>.<br>
     Only works with <strong>POST</strong> requests.
 - If handling <strong>GET</strong> or <strong>DELETE</strong> HTTP requests, the <strong>URL query params</strong> can be accessed as an associative array using <code>$request->getUrlQueryParams()</code><br>
@@ -262,6 +267,23 @@ $router->get('/client-info', function($request) {
 ```
 
 The <code>requestMethod</code>, <code>requestUri</code>, <code>requestUriSchema</code> and <code>serverProtocol</code> values are also available as properties (i.e.: <code>$request->requestMethod</code>).
+
+<h4 id="error-format"><strong>Error format</strong></h4>
+
+The errors sent by the framework have a JSON body in this format:
+
+```json
+{ "error": { "code": "internal_error", "message": "Internal server error" } }
+```
+
+| Status | <code>code</code> | When |
+|---|---|---|
+| <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong> or <strong>PUT</strong> request is not a JSON object or array |
+| <code>404</code> | <code>not_found</code> | No route matches the request |
+| <code>500</code> | <code>internal_error</code> | The handler threw an exception or a PHP <code>Error</code> |
+
+The details of a <code>500</code> error are never sent to the client, you can find them in the PHP error log.<br>
+The output of a handler is buffered until it returns, so nothing is sent from a failing handler. To stream a response, call <code>ob_end_flush()</code> at the start of the handler. After that, an exception is only logged, because the response has already started.
 
 <strong>Example</strong> - <i>login and logout functionalities</i>:
 

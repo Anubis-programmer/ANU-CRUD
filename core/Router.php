@@ -38,7 +38,44 @@ class Router {
     }
 
     private function defaultRequestHandler() {
-        header("{$this->request->serverProtocol} 404 Not Found");
+        $this->sendError(404, 'not_found', 'Not found');
+    }
+
+    private function sendError($status, $code, $message) {
+        if(headers_sent()) {
+            return;
+        }
+
+        header_remove('Content-Length');
+        header_remove('Content-Encoding');
+        header_remove('Content-Disposition');
+
+        http_response_code($status);
+        header('Content-Type: application/json; charset=UTF-8');
+
+        echo json_encode(['error' => ['code' => $code, 'message' => $message]]);
+    }
+
+    private function callHandler($method) {
+        $bufferLevel = ob_get_level();
+        ob_start();
+
+        try {
+            echo call_user_func_array($method, array($this->request));
+        } catch(Throwable $exception) {
+            while(ob_get_level() > $bufferLevel) {
+                ob_end_clean();
+            }
+
+            error_log((string) $exception);
+            $this->sendError(500, 'internal_error', 'Internal server error');
+
+            return;
+        }
+
+        while(ob_get_level() > $bufferLevel) {
+            ob_end_flush();
+        }
     }
 
     function resolve() {
@@ -72,7 +109,13 @@ class Router {
             return;
         }
 
-        echo call_user_func_array($method, array($this->request));
+        if(!$this->request->hasValidBody()) {
+            $this->sendError(400, 'invalid_body', 'The request body must be a JSON object or array');
+
+            return;
+        }
+
+        $this->callHandler($method);
     }
 
     function __destruct() {

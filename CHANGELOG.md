@@ -6,6 +6,10 @@
 
 - Server values are no longer copied into properties of `Request`. Read them with `getServerValue()` and the original `$_SERVER` key: `$request->remoteAddr` becomes `$request->getServerValue('REMOTE_ADDR')`. The `requestMethod`, `requestUri`, `requestUriSchema` and `serverProtocol` properties are still available. (CRUD-01)
 - URL params and URL query params are now percent-decoded. Remove any `urldecode()` or `rawurldecode()` call from your handlers, otherwise the values are decoded twice. Decoded values can contain any character (such as `<`, `"` or `/`), so escape them before using them in HTML, and validate them before using them in file paths. (CRUD-03)
+- The `404` response now has a JSON body in the common error format, it was empty before. (CRUD-06)
+- The output of a handler is buffered until the handler returns. A handler that streams its response must call `ob_end_flush()` first. (CRUD-06)
+- A `POST` or `PUT` request whose body is not a JSON object or array now returns `400`, and the handler does not run. This includes forms and files sent with `PUT`, because PHP only parses forms for `POST`. Their content was silently dropped from `getBody()` before. A missing body is still valid. (CRUD-05)
+- `RequestInterface` has a new method, `hasValidBody()`. (CRUD-05)
 
 ### Fixed
 
@@ -13,3 +17,4 @@
 - `RequestInterface` now declares `getUrlQueryParams()` instead of `getUrlQuery()`. The mismatch caused a fatal error when `Request` was loaded.
 - A `/` or a second `?` in the query string no longer changes the route or cuts the parameter value. (CRUD-02)
 - A query parameter without a value (`?aktiv`) no longer raises a warning, its value is an empty string. Parameters without a name are ignored. (CRUD-04)
+- An uncaught exception or PHP `Error` in a handler now returns `500` in the common error format, without internal details. The details are written to the PHP error log. (CRUD-06)

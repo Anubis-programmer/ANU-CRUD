@@ -10,6 +10,7 @@ class Request implements RequestInterface {
     public $serverProtocol;
     private $uriParams;
     private $serverValues;
+    private $parsedBody;
 
     public function __construct() {
         $this->urlParams = [];
@@ -118,29 +119,32 @@ class Request implements RequestInterface {
         if($this->requestMethod == 'GET' || $this->requestMethod == 'DELETE') {
             return null;
         } else if($this->requestMethod == 'POST' || $this->requestMethod == 'PUT') {
-            $post = [];
-            $body = [];
-            
-            if (isset($_POST) && !empty($_POST)) {
-                if(isset($_POST['data']) && !empty($_POST['data'])) {
-                    $post = json_decode($_POST['data'], true);
-                }
-            } else {
-                $rawInput = file_get_contents("php://input");
-                
-                if($rawInput) {
-                    $post = json_decode($rawInput, true);
-                }
-            }
-
-            if(isset($post) && !empty($post)) {
-                foreach($post as $key => $value) {
-                    $body[$key] = $value;
-                }
-            }
-
-            return $body;
+            return $this->hasValidBody() ? $this->parsedBody : [];
         }
+    }
+
+    public function hasValidBody() {
+        if($this->requestMethod != 'POST' && $this->requestMethod != 'PUT') {
+            return true;
+        }
+
+        if(is_null($this->parsedBody)) {
+            $this->parsedBody = $this->parseBody();
+        }
+
+        return is_array($this->parsedBody);
+    }
+
+    private function parseBody() {
+        $rawBody = empty($_POST) ? file_get_contents('php://input') : ($_POST['data'] ?? '');
+
+        if($rawBody === '') {
+            return [];
+        }
+
+        $body = is_string($rawBody) ? json_decode($rawBody, true) : null;
+
+        return is_array($body) ? $body : false;
     }
 
     public function getFiles() {
