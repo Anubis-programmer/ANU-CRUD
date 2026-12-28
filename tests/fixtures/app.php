@@ -1,0 +1,74 @@
+<?php
+
+$scenario = $_SERVER['HTTP_X_SCENARIO'] ?? '';
+
+if($scenario === 'real-app') {
+    require __DIR__ . '/../../app.php';
+
+    return;
+}
+
+if($scenario === 'cors') {
+    define('BASE_URI', 'app');
+    define('CORS_ALLOWED_ORIGINS', ['https://allowed.example', 'http://localhost:3000']);
+} else {
+    require_once __DIR__ . '/../../core/config.php';
+}
+
+require_once __DIR__ . '/../../core/Request.php';
+require_once __DIR__ . '/../../core/Router.php';
+
+$router = new Router(new Request);
+
+$handler = function($name) {
+    return function($request) use ($name) {
+        error_log('HANDLER RAN: ' . $name);
+
+        return json_encode([
+            'handler' => $name,
+            'urlParams' => $request->urlParams,
+            'query' => $request->getUrlQueryParams(),
+            'body' => $request->getBody(),
+            'files' => $request->getFiles()
+        ]);
+    };
+};
+
+$router->get('/forms', $handler('GET /forms'));
+$router->post('/forms', $handler('POST /forms'));
+$router->get('/forms/:forms', $handler('GET /forms/:forms'));
+$router->put('/forms/:forms', $handler('PUT /forms/:forms'));
+$router->delete('/forms/:forms', $handler('DELETE /forms/:forms'));
+$router->get('/forms/new', $handler('GET /forms/new'));
+$router->get('/patterns/:patterns/variants/:variants', $handler('GET /patterns/:patterns/variants/:variants'));
+$router->get('/app', $handler('GET /app'));
+
+$router->get('/server-value', function($request) {
+    return json_encode([
+        'method' => $request->getServerValue('REQUEST_METHOD'),
+        'missing' => $request->getServerValue('NOT_SET', 'default')
+    ]);
+});
+
+$router->get('/exception', function() {
+    echo 'partial output';
+
+    throw new Exception('secret detail');
+});
+
+$router->get('/error', function() {
+    return undefined_secret_function();
+});
+
+if($scenario === 'exit') {
+    echo 'denied';
+    exit;
+}
+
+if($scenario !== 'no-run') {
+    $router->run();
+}
+
+if($scenario === 'run-twice') {
+    $router->run();
+}

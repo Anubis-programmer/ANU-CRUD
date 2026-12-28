@@ -53,6 +53,9 @@
             </li>
         </ul>
     </ul>
+    <li>
+        <a href="#tests">Running the tests</a>
+    </li>
 </ul>
 
 <br>
@@ -347,3 +350,24 @@ $router->get('/logout', function() {
     header('Location: /');
 });
 ```
+
+<br>
+
+<h2 id="tests">Running the tests</h2>
+
+The framework itself has no dependency, <a href="https://getcomposer.org">Composer</a> is only needed for the tests. Install the development tools once:
+
+```
+composer install
+```
+
+Then this command runs all tests:
+
+```
+composer test
+```
+
+- The unit tests (<code>tests/Unit</code>) check the URL parsing. The HTTP tests (<code>tests/Http</code>) start the built-in PHP server on a free port and send real requests to <code>tests/fixtures/app.php</code>.
+- To run the tests of one issue, use its group: <code>composer test -- --group CRUD-05</code>
+- The tests also run on GitHub after every push, on PHP 8.2 and 8.4.
+- Do not copy the <code>tests</code> and <code>vendor</code> folders to a public server.

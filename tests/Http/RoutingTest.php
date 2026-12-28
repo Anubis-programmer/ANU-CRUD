@@ -1,0 +1,78 @@
+<?php
+
+namespace AnuCrud\Tests\Http;
+
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\Group;
+
+class RoutingTest extends HttpTestCase {
+    public static function supportedMethods() {
+        return [
+            'GET' => ['GET', '/app/forms', 'GET /forms'],
+            'POST' => ['POST', '/app/forms', 'POST /forms'],
+            'PUT' => ['PUT', '/app/forms/12', 'PUT /forms/:forms'],
+            'DELETE' => ['DELETE', '/app/forms/12', 'DELETE /forms/:forms']
+        ];
+    }
+
+    #[Group('CRUD-01')]
+    #[DataProvider('supportedMethods')]
+    public function testSupportedMethodReachesItsHandlerWithoutPhpMessages($method, $path, $handler) {
+        $this->assertHandled($handler, $this->send($method, $path));
+        $this->assertStringNotContainsString('PHP ', $this->readLog());
+    }
+
+    #[Group('CRUD-01')]
+    public function testHandlerReadsServerValue() {
+        $response = $this->send('GET', '/app/server-value');
+
+        $this->assertSame('{"method":"GET","missing":"default"}', $response['body']);
+    }
+
+    public function testExactRouteWinsOverDynamicRoute() {
+        $this->assertHandled('GET /forms/new', $this->send('GET', '/app/forms/new'));
+        $this->assertHandled('GET /forms/:forms', $this->send('GET', '/app/forms/12'));
+    }
+
+    public function testTwoLevelDynamicRoute() {
+        $data = $this->assertHandled(
+            'GET /patterns/:patterns/variants/:variants',
+            $this->send('GET', '/app/patterns/7/variants/blue')
+        );
+
+        $this->assertSame(['patterns' => '7', 'variants' => 'blue'], $data['urlParams']);
+    }
+
+    public function testTrailingSlashIsIgnored() {
+        $this->assertHandled('GET /forms', $this->send('GET', '/app/forms/'));
+    }
+
+    #[Group('CRUD-02')]
+    public function testSlashInQueryStringDoesNotChangeTheRoute() {
+        $data = $this->assertHandled('GET /forms', $this->send('GET', '/app/forms?url=mintak/grafikak'));
+
+        $this->assertSame(['url' => 'mintak/grafikak'], $data['query']);
+    }
+
+    #[Group('CRUD-08')]
+    public function testBaseUriIsOnlyRemovedFromTheStartOfThePath() {
+        $data = $this->assertHandled('GET /forms/:forms', $this->send('GET', '/app/forms/app'));
+
+        $this->assertSame(['forms' => 'app'], $data['urlParams']);
+        $this->assertHandled('GET /app', $this->send('GET', '/app/app'));
+    }
+
+    #[Group('CRUD-07')]
+    public function testUnregisteredMethodReturns405WithAllow() {
+        $response = $this->send('DELETE', '/app/forms');
+
+        $this->assertError(405, 'method_not_allowed', $response);
+        $this->assertSame('GET, POST, OPTIONS', $response['headers']['allow']);
+        $this->assertNoHandlerRan();
+    }
+
+    #[Group('CRUD-07')]
+    public function testUnknownRouteReturns404() {
+        $this->assertError(404, 'not_found', $this->send('GET', '/app/nope'));
+    }
+}
