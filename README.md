@@ -14,7 +14,7 @@
         <a href="#htaccess">The .htaccess file</a>
     </li>
     <li>
-        <a href="#index">The index.html file</a>
+        <a href="#index">The index.php file</a>
     </li>
     <li>
         <a href="#app">The app.php file</a>
@@ -42,8 +42,23 @@
             <li>
                 <a href="#accessing-request-body">Accessing request body</a>
             </li>
+            <li>
+                <a href="#accessing-server-values">Accessing server values</a>
+            </li>
+            <li>
+                <a href="#before-hooks">Running a check before every handler</a>
+            </li>
+            <li>
+                <a href="#error-format">Error format</a>
+            </li>
+            <li>
+                <a href="#cors">Calls from another domain (CORS)</a>
+            </li>
         </ul>
     </ul>
+    <li>
+        <a href="#tests">Running the tests</a>
+    </li>
 </ul>
 
 <br>
@@ -53,8 +68,8 @@
 
 <br>
 
-To use <strong><code>ANU-CRUD</code> PHP</strong> backend server application, you will always need an <strong>index.html</strong>, an <strong>app.php</strong> and a <strong>.htaccess</strong> file.
-- The <strong>index.html</strong> file is responsible for the presentation.
+To use <strong><code>ANU-CRUD</code> PHP</strong> backend server application, you will always need an <strong>index.php</strong>, an <strong>app.php</strong> and a <strong>.htaccess</strong> file.
+- The <strong>index.php</strong> file is responsible for the presentation.
 - The <strong>app.php</strong> file handles the API calls.
 - The <strong>.htaccess</strong> file contains settings in order to call end-points using a CRUD URL syntax.
 
@@ -70,26 +85,56 @@ With the settings below, handle backend calls in <strong>app.php</strong> file.
     <IfModule mod_rewrite.c>
         RewriteEngine on
         RewriteBase /
-        RewriteRule ^app/(.*)$ app.php?q=$1 [NC,L]
+        RewriteRule ^app/(.*)$ app.php?q=$1 [L]
+        RewriteRule ^$ index.php [L]
         RewriteCond %{REQUEST_FILENAME} -f [OR]
         RewriteCond %{REQUEST_FILENAME} -d
         RewriteRule ^ - [L]
-        RewriteRule ^ index.html [L]
+        RewriteRule ^ index.php [L]
     </IfModule>
     ```
 
+- The <code>/app/</code> prefix is case-sensitive: <code>/APP/forms</code> is not a backend call, it goes to <strong>index.php</strong>.
+- By default Apache answers <code>404</code> to a URL with an encoded slash (<code>%2F</code>) in its path, before PHP runs. If your identifiers can contain <code>/</code>, set <code>AllowEncodedSlashes NoDecode</code> in the server or virtual host configuration (it does not work in <strong>.htaccess</strong>), or send the value in the URL query.
+
 <br>
 
-<h2 id="index">The <strong>index.html</strong> file</h2>
+<h2 id="index">The <strong>index.php</strong> file</h2>
 
-This file is required because calls which don't start with `/app/` will default to index.html.
+This file is required because calls which don't start with `/app/` and don't point to an existing file or folder will default to index.php.
+
+- By default it prints the same HTML for every URL with status <code>200</code>, the UI routing stays in the frontend.
+- Your application can set the page title, the metadata and the status for a URL here. The framework does not know which UI URLs exist, so it does not send <code>404</code> for them.
+
+<strong>Example</strong> - <i>page title and 404 status</i> (at the top of <strong>index.php</strong>):
+
+```php
+<?php
+
+$titles = [
+    '/' => 'Home',
+    '/about' => 'About us'
+];
+
+$path = parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
+$title = $titles[$path] ?? null;
+
+if(is_null($title)) {
+    http_response_code(404);
+    $title = 'Page not found';
+}
+
+?>
+```
+
+Then print the title in the HTML: <code>&lt;title>&lt;?= htmlspecialchars($title) ?>&lt;/title></code>
 
 <br>
 
 <h2 id="app">The <strong>app.php</strong> file</h2>
 
 - This file will handle all URI calls within your domain.
-- When UI routing framework is used (SPA), always include the <strong>index.html</strong> file to avoid 404 when reloading the page on a UI route other than index.
+- When UI routing framework is used (SPA), always include the <strong>index.php</strong> file to avoid 404 when reloading the page on a UI route other than index.
 - When an <strong>XMLHttpRequest</strong> is triggered, it must start with <code>/app/</code> on the UI side (you can handle <code>/app/my-endpoint</code> on the server side as <code>/my-endpoint</code>).
 - When dynamic URL-parts are used (e.g.: <code>/users/:users</code>), always keep in mind that every second parameter will be handled as a dynamic part (if exists - see next point).
 - <strong><code>ANU-CRUD</code> PHP</strong> framework follows the CRUD URL design best practices:
@@ -99,7 +144,7 @@ This file is required because calls which don't start with `/app/` will default 
         - To remove space between words, use <strong>kebab-case</strong> style (underscores are usually not visible when used as hyperlinks, because they are often underlined)!
         - Paths can indicate hierarchy of subresources (i.e.: <code>friends/:friends/posts</code>) but should not use more than <strong>2 levels</strong>.
         Every second parameter (i.e.: the second and fourth) is a (dynamic) identifier relating to the previous parameter ("<i>noun</i>"), i.e.: <code>friends/:friends/posts/:posts</code>.
-        It is marked within the URL schema (the first argument of the 4 supported router methods) starting the '<code>:</code>' followed by the string value of the previous parameter
+        It is marked within the URL schema (the first argument of the 5 supported router methods) starting the '<code>:</code>' followed by the string value of the previous parameter
         ("<i>noun</i>", i.e.: <code>posts/:posts</code> URL schema will refer to <code>posts/1234</code> API call)
         - <i>URL query</i> can be used - typically used for search and filtering  (i.e.: <code>?page=0&limit=10</code>)
 
@@ -131,20 +176,32 @@ include_once(CORE_PATH . 'Router.php');
 
 ```php
 $router = new Router(new Request);
+
+// Register the routes here...
+
+$router->run();
 ```
+
+- Always call <code>$router->run()</code> on the <strong>last line</strong> of <strong>app.php</strong>. It handles the request, without it no handler runs and the response is empty.
+- Routes registered after <code>$router->run()</code> are ignored, and calling it again does nothing.
+- For access checks, use a <a href="#before-hooks"><code>before</code> hook</a>. Calling <code>exit</code> before <code>$router->run()</code> stops the request too.
 
 <h3 id="router-methods">Router methods</h3>
 
-- There are <strong>4 methods</strong> ("<i>HTTP verbs</i>") to support <strong>CRUD</strong> (<strong>C</strong>reate - <strong>R</strong>ead - <strong>U</strong>pdate - <strong>D</strong>elete):
+- There are <strong>5 methods</strong> ("<i>HTTP verbs</i>") to support <strong>CRUD</strong> (<strong>C</strong>reate - <strong>R</strong>ead - <strong>U</strong>pdate - <strong>D</strong>elete):
     - <strong>Create</strong> can be achieved using <strong>POST</strong> HTTP method (accessible as <code>$router->post()</code>).
         - Can have <strong>request body</strong> which is an associative array, accessible via <code>$request->getBody()</code> (parsed from HTTP Request body)
         - Can have access to the uploaded files (if any) via <code>$request->getFiles()</code>
         - <strong>Example</strong> -- Creating a new entry (we don't know the <strong>ID</strong> attribute yet)
     - <strong>Read</strong> can be achieved using <strong>GET</strong> HTTP method (accessible as <code>$router->get()</code>).
+        - A <strong>HEAD</strong> request runs the <strong>GET</strong> handler, but only the status and the headers are sent. <code>$request->requestMethod</code> is <code>GET</code> for it, so the access checks written for <strong>GET</strong> apply.
         - Can have <strong>URL query params</strong> which is an associative array accessible via <code>$request->getUrlQueryParams()</code> (parsed from the query part of the URL, i.e.: <code>/link?key1=val1&Key2=val2</code>)
         - <strong>Example</strong> -- Getting multiple items or data of a requested item (usually referred by an <strong>ID</strong> attribute)
-    - <strong>Update</strong> can be achieved using <strong>PUT</strong> HTTP method (accessible as <code>$router->put()</code>).
+    - <strong>Update</strong> can be achieved using <strong>PUT</strong> or <strong>PATCH</strong> HTTP method (accessible as <code>$router->put()</code> and <code>$router->patch()</code>).
         - Can have <strong>request body</strong> which is an associative array, accessible via <code>$request->getBody()</code> (parsed from HTTP Request body)
+        - Use <strong>PUT</strong> to replace the whole entry: the client sends every field, and a missing field is cleared or gets its default value.
+        - Use <strong>PATCH</strong> to change a part of the entry: the client sends only the fields to change, and the other fields keep their value.
+        - The framework handles the two methods in the same way, the handler is responsible for the difference. In a <strong>PATCH</strong> handler, check the sent fields with <code>array_key_exists()</code>, because <code>isset()</code> does not find a field that is set to <code>null</code>.
         - <strong>Example</strong> -- Updating an existing entry (we refer to the entry we want to modify using an <strong>ID</strong> attribute)
     - <strong>Delete</strong> can be achieved using <strong>DELETE</strong> HTTP method (accessible as <code>$router->delete()</code>).
         - Can have <strong>URL query params</strong> which is an associative array accessible via <code>$request->getUrlQueryParams()</code> (parsed from the query part of the URL, i.e.: <code>/link?key1=val1&Key2=val2</code>)
@@ -154,13 +211,21 @@ $router = new Router(new Request);
 
 - The <strong>URL params</strong> (those are parts of the end-point URL) can <strong>ALWAYS</strong> be accessed using the <code>$request->urlParams</code> associative array<br>
 (i.e.: <code>'/images/:images'</code> can be accessed as <code>$request->urlParams['images']</code>).
-- If handling  <strong>POST</strong> or <strong>PUT</strong> requests, the <strong>request body</strong> sent to server can be accessed as an associative array using <code>$request->getBody()</code>.
+- If handling <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> requests, the <strong>request body</strong> sent to server can be accessed as an associative array using <code>$request->getBody()</code>.
+    - The body must be a JSON object or array. In a <strong>POST</strong> form, send the JSON in the <code>data</code> field.
+    - Send the <code>Content-Type: application/json</code> header with a raw JSON body. Without it PHP can read the body as a form, and the framework answers <code>400</code>.
+    - If the body is invalid, the framework answers <code>400</code> and the handler does not run. If the body is missing, <code>getBody()</code> returns an empty array.
     - If file(s) were uploaded, you can access them via <code>$request->getFiles()</code>.<br>
     Only works with <strong>POST</strong> requests.
 - If handling <strong>GET</strong> or <strong>DELETE</strong> HTTP requests, the <strong>URL query params</strong> can be accessed as an associative array using <code>$request->getUrlQueryParams()</code><br>
 (i.e.: if <code>/posts?page=0&limit=10</code> has been called, <code>page</code> and <code>limit</code> query params will be accessible as <code>$request->getUrlQueryParams()['page']</code> and <code>$request->getUrlQueryParams()['limit']</code> respectively).
+- The <strong>URL params</strong> and the <strong>URL query params</strong> are already percent-decoded (i.e.: <code>?name=Kancs%C3%B3</code> is accessible as <code>Kancsó</code>), do not decode them again.
+- The <strong>URL params</strong>, the <strong>URL query params</strong> and the <strong>request body</strong> are <strong>raw user input</strong>, the framework does not escape or check their values. Handle them where you use them:
+    - in HTML: escape them with <code>htmlspecialchars()</code>
+    - in SQL: use prepared statements, never put them into the query text
+    - in file paths: check them first, they can contain <code>/</code> and <code>..</code>
 
-<h4 id="accessing-url-params">Accessing <strong>URL params</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong> and <strong>DELETE</strong>)</h4>
+<h4 id="accessing-url-params">Accessing <strong>URL params</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong>, <strong>PATCH</strong> and <strong>DELETE</strong>)</h4>
 
 ```php
 $router->get(
@@ -206,7 +271,7 @@ $router->get("/posts", function($request) { // Full URL is '/posts?page=0&limit=
 });
 ```
 
-<h4 id="accessing-request-body">Accessing <strong>request body</strong> (supported HTTP methods: <strong>POST</strong> and <strong>PUT</strong>)</h4>
+<h4 id="accessing-request-body">Accessing <strong>request body</strong> (supported HTTP methods: <strong>POST</strong>, <strong>PUT</strong> and <strong>PATCH</strong>)</h4>
 
 ```php
 $router->post('/send-message', function($request) {
@@ -239,6 +304,94 @@ $router->post('/upload-images', function($request) {
     return json_encode($response);
 });
 ```
+
+<h4 id="accessing-server-values">Accessing <strong>server values</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong>, <strong>PATCH</strong> and <strong>DELETE</strong>)</h4>
+
+Use <code>$request->getServerValue($name, $default = null)</code> with the original <code>$_SERVER</code> key. If the key does not exist, <code>$default</code> is returned.<br>
+The values are returned unchanged, so escape them before printing them as HTML.
+
+```php
+$router->get('/client-info', function($request) {
+    $response = [
+        'ip' => $request->getServerValue('REMOTE_ADDR'),
+        'userAgent' => $request->getServerValue('HTTP_USER_AGENT', 'unknown')
+    ];
+
+    http_response_code(200);
+    return json_encode($response);
+});
+```
+
+The <code>requestMethod</code>, <code>requestUri</code>, <code>requestUriSchema</code> and <code>serverProtocol</code> values are also available as properties (i.e.: <code>$request->requestMethod</code>).
+
+<h4 id="before-hooks">Running a check <strong>before every handler</strong></h4>
+
+Use <code>$router->before()</code> for login, permission or logging code. The hook receives the same <code>$request</code> as the handler:
+
+```php
+$router->before(function($request) {
+    // Return null to continue, or a response to stop
+});
+```
+
+- The hooks run in the order of registration, after the route is matched and before the request body is checked. They do not run for <code>404</code>, <code>405</code> and <code>OPTIONS</code> responses.
+- If a hook returns anything other than <code>null</code> (even <code>false</code>), it is sent as the response. The remaining hooks and the handler do not run. Set the status with <code>http_response_code()</code>, otherwise it is <code>200</code>.
+- If a hook throws, the response is <code>500</code> and the handler does not run.
+- <code>$request->requestMethod</code> is the method (i.e.: <code>PUT</code>), <code>$request->matchedRoute</code> is the route as you registered it, without the <code>/</code> at the end (i.e.: <code>/forms/:forms</code>).
+- Use <code>matchedRoute</code> in access checks, not <code>requestUriSchema</code>. The latter is made from the URL, so it is <code>/forms/:forms</code> even if the <code>/forms/new</code> route handles the request.
+
+<strong>Example</strong> - <i>deny by default</i>: an endpoint without a rule is refused, so a forgotten rule does not leave it open.
+
+```php
+$rules = [
+    'POST /login' => 'public',
+    'GET /forms' => 'public',
+    'PUT /forms/:forms' => 'user'
+];
+
+$router->before(function($request) use ($rules) {
+    $rule = $rules["{$request->requestMethod} {$request->matchedRoute}"] ?? null;
+
+    if($rule === 'public' || ($rule === 'user' && isset($_SESSION['userId']))) {
+        return null;
+    }
+
+    http_response_code(403);
+    return json_encode(['error' => ['code' => 'forbidden', 'message' => 'Forbidden']]);
+});
+```
+
+<h4 id="error-format"><strong>Error format</strong></h4>
+
+The errors sent by the framework have a JSON body in this format:
+
+```json
+{ "error": { "code": "internal_error", "message": "Internal server error" } }
+```
+
+| Status | <code>code</code> | When |
+|---|---|---|
+| <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> request is not a JSON object or array, or a <strong>POST</strong> form has fields but no <code>data</code> field |
+| <code>404</code> | <code>not_found</code> | No route matches the request |
+| <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods, <code>OPTIONS</code>, and <code>HEAD</code> if <code>GET</code> is registered |
+| <code>500</code> | <code>internal_error</code> | The handler, a hook or the code after <code>new Router(...)</code> in <strong>app.php</strong> threw an exception or a PHP <code>Error</code> |
+
+The details of a <code>500</code> error are never sent to the client, you can find them in the PHP error log.<br>
+If you set your own handler with <code>set_exception_handler()</code>, it is used for the exceptions thrown outside the handlers and the hooks.<br>
+<code>json_encode()</code> returns <code>false</code> for text that is not valid UTF-8 (i.e.: <code>?a=%FF</code>), and the response is empty with status <code>200</code>. Use <code>json_encode($response, JSON_THROW_ON_ERROR)</code> to get a <code>500</code> and a log entry instead.<br>
+The output of a handler is buffered until it returns, so nothing is sent from a failing handler. To stream a response, call <code>ob_end_flush()</code> at the start of the handler. After that, an exception is only logged, because the response has already started.
+
+<h4 id="cors">Calls from <strong>another domain</strong> (CORS)</h4>
+
+By default no CORS header is sent, so browsers only let pages from your own domain read the responses. To allow other domains, list their origins in <strong>core/config.php</strong>:
+
+```php
+define('CORS_ALLOWED_ORIGINS', ['https://my-frontend.com', 'http://localhost:3000']);
+```
+
+- An origin is the scheme, the host and the port (if it is not the default one), without a <code>/</code> at the end. It must match exactly, wildcards are not supported.
+- The framework answers <code>OPTIONS</code> requests of known routes with <code>204</code>, no handler runs.
+- The browser sends the preflight <code>OPTIONS</code> request without cookies and without the <code>Authorization</code> header. <code>before</code> hooks do not run for it. If you have an access check outside the hooks in <strong>app.php</strong>, let the <code>OPTIONS</code> requests through.
 
 <strong>Example</strong> - <i>login and logout functionalities</i>:
 
@@ -278,3 +431,24 @@ $router->get('/logout', function() {
     header('Location: /');
 });
 ```
+
+<br>
+
+<h2 id="tests">Running the tests</h2>
+
+The framework itself has no dependency, <a href="https://getcomposer.org">Composer</a> is only needed for the tests. Install the development tools once:
+
+```
+composer install
+```
+
+Then this command runs all tests:
+
+```
+composer test
+```
+
+- The unit tests (<code>tests/Unit</code>) check the URL parsing. The HTTP tests (<code>tests/Http</code>) start the built-in PHP server on a free port and send real requests to <code>tests/fixtures/app.php</code>.
+- To run the tests of one issue, use its group: <code>composer test -- --group CRUD-05</code>
+- The tests also run on GitHub after every push, on PHP 8.2 and 8.4.
+- Do not copy the <code>tests</code> and <code>vendor</code> folders to a public server.

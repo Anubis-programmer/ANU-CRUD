@@ -1,9 +1,13 @@
 <?php
 
 interface RequestInterface {
-    public function getUrlQuery();
+    public function getServerValue($name, $default = null);
+
+    public function getUrlQueryParams();
 
     public function getBody();
+
+    public function hasValidBody();
     
     public function getFiles();
 }
