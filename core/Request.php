@@ -21,7 +21,12 @@ class Request implements RequestInterface {
     private function setUriParams($uriParams) {
         foreach($uriParams as $uri) {
             $uriParts = explode('=', $uri, 2);
-            $this->uriParams[urldecode($uriParts[0])] = urldecode($uriParts[1]);
+
+            if($uriParts[0] === '') {
+                continue;
+            }
+
+            $this->uriParams[urldecode($uriParts[0])] = urldecode($uriParts[1] ?? '');
         }
     }
 

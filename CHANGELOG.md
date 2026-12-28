@@ -12,3 +12,4 @@
 - `Request` and `Router` no longer create dynamic properties, which are deprecated since PHP 8.2. (CRUD-01)
 - `RequestInterface` now declares `getUrlQueryParams()` instead of `getUrlQuery()`. The mismatch caused a fatal error when `Request` was loaded.
 - A `/` or a second `?` in the query string no longer changes the route or cuts the parameter value. (CRUD-02)
+- A query parameter without a value (`?aktiv`) no longer raises a warning, its value is an empty string. Parameters without a name are ignored. (CRUD-04)
