@@ -20,4 +20,6 @@ $router = new Router(new Request);
  * });
  */
 
+$router->run();
+
 ?>

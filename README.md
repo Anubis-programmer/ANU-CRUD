@@ -137,7 +137,15 @@ include_once(CORE_PATH . 'Router.php');
 
 ```php
 $router = new Router(new Request);
+
+// Register the routes here...
+
+$router->run();
 ```
+
+- Always call <code>$router->run()</code> on the <strong>last line</strong> of <strong>app.php</strong>. It handles the request, without it no handler runs and the response is empty.
+- Routes registered after <code>$router->run()</code> are ignored, and calling it again does nothing.
+- To stop a request (i.e.: in an access check), call <code>exit</code> before <code>$router->run()</code>.
 
 <h3 id="router-methods">Router methods</h3>
 

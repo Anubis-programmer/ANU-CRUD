@@ -4,6 +4,7 @@ class Router {
     private $request;
     public $urlParams;
     private $routes = [];
+    private $hasRun = false;
     private $supportedHttpMethods = ["GET", "POST", "PUT", "DELETE"];
 
     function __construct(RequestInterface $request) {
@@ -103,7 +104,12 @@ class Router {
         return $allowedMethods;
     }
 
-    function resolve() {
+    public function run() {
+        if($this->hasRun) {
+            return;
+        }
+
+        $this->hasRun = true;
         $method = $this->findHandler(strtolower($this->request->requestMethod));
 
         for($i = 0; $i < count($this->request->urlParams); $i++) {
@@ -137,10 +143,6 @@ class Router {
         }
 
         $this->callHandler($method);
-    }
-
-    function __destruct() {
-        $this->resolve();
     }
 }
 

@@ -4,6 +4,7 @@
 
 ### Breaking changes
 
+- The router no longer handles the request in its destructor. Add `$router->run();` to the last line of your `app.php`, otherwise every response is empty. `run()` replaces the public `resolve()` method. (CRUD-09)
 - Server values are no longer copied into properties of `Request`. Read them with `getServerValue()` and the original `$_SERVER` key: `$request->remoteAddr` becomes `$request->getServerValue('REMOTE_ADDR')`. The `requestMethod`, `requestUri`, `requestUriSchema` and `serverProtocol` properties are still available. (CRUD-01)
 - URL params and URL query params are now percent-decoded. Remove any `urldecode()` or `rawurldecode()` call from your handlers, otherwise the values are decoded twice. Decoded values can contain any character (such as `<`, `"` or `/`), so escape them before using them in HTML, and validate them before using them in file paths. (CRUD-03)
 - The `404` response now has a JSON body in the common error format, it was empty before. (CRUD-06)
@@ -20,3 +21,4 @@
 - A query parameter without a value (`?aktiv`) no longer raises a warning, its value is an empty string. Parameters without a name are ignored. (CRUD-04)
 - An uncaught exception or PHP `Error` in a handler now returns `500` in the common error format, without internal details. The details are written to the PHP error log. (CRUD-06)
 - `BASE_URI` (`app`) is removed only from the start of the path, so `/app/forms/app` reaches `/forms/:forms` with `forms = "app"`. (CRUD-08)
+- **Security:** a handler no longer runs after `exit`. An access check in `app.php` that ended with `exit` did not stop the request before. (CRUD-09)
