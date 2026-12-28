@@ -11,18 +11,16 @@ class Router {
     function __construct(RequestInterface $request) {
         $this->request = $request;
         $this->urlParams = [];
+        $this->registerExceptionHandler();
         $this->sendCorsHeaders();
     }
 
     function __call($name, $args) {
-        list($route, $method) = $args;
-
         if(!in_array(strtoupper($name), $this->supportedHttpMethods)) {
-            $this->invalidMethodHandler();
-            
-            return;
+            throw new BadMethodCallException("Router::$name() is not a supported HTTP method");
         }
 
+        list($route, $method) = $args;
         $this->routes[strtoupper($name)][$this->formatRoute($route)] = $method;
     }
 
@@ -38,10 +36,6 @@ class Router {
         }
 
         return $result;
-    }
-
-    private function invalidMethodHandler() {
-        header("{$this->request->serverProtocol} 405 Method Not Allowed");
     }
 
     private function defaultRequestHandler() {
@@ -120,6 +114,25 @@ class Router {
         return call_user_func($method, $this->request);
     }
 
+    private function registerExceptionHandler() {
+        $previousHandler = set_exception_handler(function($exception) {
+            $this->failRequest($exception, 0);
+        });
+
+        if(!is_null($previousHandler)) {
+            restore_exception_handler();
+        }
+    }
+
+    private function failRequest($exception, $bufferLevel) {
+        while(ob_get_level() > $bufferLevel) {
+            ob_end_clean();
+        }
+
+        error_log((string) $exception);
+        $this->sendError(500, 'internal_error', 'Internal server error');
+    }
+
     private function callHandler($method) {
         $bufferLevel = ob_get_level();
         ob_start();
@@ -127,12 +140,7 @@ class Router {
         try {
             echo $this->handleRequest($method);
         } catch(Throwable $exception) {
-            while(ob_get_level() > $bufferLevel) {
-                ob_end_clean();
-            }
-
-            error_log((string) $exception);
-            $this->sendError(500, 'internal_error', 'Internal server error');
+            $this->failRequest($exception, $bufferLevel);
 
             return;
         }
@@ -164,6 +172,10 @@ class Router {
         foreach(array_keys($this->routes) as $httpMethod) {
             if(!is_null($this->findRoute($httpMethod))) {
                 array_push($allowedMethods, $httpMethod);
+
+                if($httpMethod === 'GET') {
+                    array_push($allowedMethods, 'HEAD');
+                }
             }
         }
 

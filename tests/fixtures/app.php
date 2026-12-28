@@ -30,7 +30,7 @@ $handler = function($name) {
             'query' => $request->getUrlQueryParams(),
             'body' => $request->getBody(),
             'files' => $request->getFiles()
-        ]);
+        ], JSON_THROW_ON_ERROR);
     };
 };
 
@@ -95,6 +95,17 @@ if($scenario === 'deny-by-default') {
 
         return json_encode(['error' => ['code' => 'forbidden', 'message' => 'Forbidden']]);
     });
+}
+
+if($scenario === 'exception-in-app') {
+    ob_start();
+    echo 'buffered output';
+
+    throw new Exception('secret detail');
+}
+
+if($scenario === 'unsupported-method') {
+    $router->gte('/forms', $handler('GTE /forms'));
 }
 
 if($scenario === 'exit') {

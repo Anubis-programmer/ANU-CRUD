@@ -16,6 +16,7 @@ class RouterTest extends TestCase {
 
     protected function tearDown(): void {
         $_SERVER = $this->originalServer;
+        restore_exception_handler();
     }
 
     #[Group('CRUD-21')]

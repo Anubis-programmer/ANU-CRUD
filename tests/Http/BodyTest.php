@@ -87,4 +87,36 @@ class BodyTest extends HttpTestCase {
         $this->assertError(400, 'invalid_body', $this->sendForm('/app/forms', ['data' => $body]));
         $this->assertNoHandlerRan();
     }
+
+    public static function formBodies() {
+        return [
+            'form fields' => ['name=Kancso'],
+            'broken JSON sent as a form' => ['{bad'],
+            'JSON sent as a form' => ['{"a":1}']
+        ];
+    }
+
+    #[Group('final-review')]
+    #[DataProvider('formBodies')]
+    public function testUrlEncodedFormWithoutDataReturns400($body) {
+        $headers = ['Content-Type' => 'application/x-www-form-urlencoded'];
+
+        $this->assertError(400, 'invalid_body', $this->send('POST', '/app/forms', $body, $headers));
+        $this->assertNoHandlerRan();
+    }
+
+    #[Group('final-review')]
+    public function testMultipartFormWithoutDataReturns400() {
+        $response = $this->sendForm('/app/forms', ['name' => 'Kancsó'], ['image' => 'file content']);
+
+        $this->assertError(400, 'invalid_body', $response);
+        $this->assertNoHandlerRan();
+    }
+
+    #[Group('final-review')]
+    public function testEmptyDataFieldIsAMissingBody() {
+        $data = $this->assertHandled('POST /forms', $this->sendForm('/app/forms', ['data' => '']));
+
+        $this->assertSame([], $data['body']);
+    }
 }

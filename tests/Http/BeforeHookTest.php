@@ -57,6 +57,15 @@ class BeforeHookTest extends HttpTestCase {
         $this->assertSame(["first: $expected", "second: $expected"], $this->readHookCalls());
     }
 
+    #[Group('final-review')]
+    public function testHookSeesHeadAsGet() {
+        $response = $this->sendWithHooks('HEAD', '/app/forms?first=stop');
+
+        $this->assertSame(403, $response['status']);
+        $this->assertSame(['first: GET /forms'], $this->readHookCalls());
+        $this->assertNoHandlerRan();
+    }
+
     public function testHooksRunBeforeTheBodyCheck() {
         $this->assertError(400, 'invalid_body', $this->sendWithHooks('POST', '/app/forms', '{bad'));
         $this->assertCount(2, $this->readHookCalls());

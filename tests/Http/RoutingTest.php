@@ -71,25 +71,40 @@ class RoutingTest extends HttpTestCase {
         $this->assertHandled('GET /app', $this->send('GET', '/app/app'));
     }
 
+    #[Group('final-review')]
+    public function testHeadRunsTheGetHandlerWithoutABody() {
+        $response = $this->send('HEAD', '/app/forms/12?a=1');
+
+        $this->assertSame(200, $response['status']);
+        $this->assertStringStartsWith('application/json', $response['headers']['content-type']);
+        $this->assertSame('', $response['body']);
+        $this->assertStringContainsString('HANDLER RAN: GET /forms/:forms', $this->readLog());
+    }
+
+    #[Group('final-review')]
+    public function testHeadOnUnknownRouteReturns404() {
+        $this->assertSame(404, $this->send('HEAD', '/app/nope')['status']);
+    }
+
     #[Group('CRUD-07')]
     public function testUnregisteredMethodReturns405WithAllow() {
         $response = $this->send('DELETE', '/app/forms');
 
         $this->assertError(405, 'method_not_allowed', $response);
-        $this->assertSame('GET, POST, OPTIONS', $response['headers']['allow']);
+        $this->assertSame('GET, HEAD, POST, OPTIONS', $response['headers']['allow']);
         $this->assertNoHandlerRan();
     }
 
     #[Group('CRUD-25')]
     public function testAllowListsPatchOnlyWhereItIsRegistered() {
         $this->assertSame(
-            'GET, PUT, PATCH, DELETE, OPTIONS',
+            'GET, HEAD, PUT, PATCH, DELETE, OPTIONS',
             $this->send('POST', '/app/forms/12')['headers']['allow']
         );
 
         $response = $this->send('PATCH', '/app/forms');
         $this->assertError(405, 'method_not_allowed', $response);
-        $this->assertSame('GET, POST, OPTIONS', $response['headers']['allow']);
+        $this->assertSame('GET, HEAD, POST, OPTIONS', $response['headers']['allow']);
     }
 
     #[Group('CRUD-07')]

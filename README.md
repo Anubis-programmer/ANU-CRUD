@@ -85,7 +85,7 @@ With the settings below, handle backend calls in <strong>app.php</strong> file.
     <IfModule mod_rewrite.c>
         RewriteEngine on
         RewriteBase /
-        RewriteRule ^app/(.*)$ app.php?q=$1 [NC,L]
+        RewriteRule ^app/(.*)$ app.php?q=$1 [L]
         RewriteRule ^$ index.php [L]
         RewriteCond %{REQUEST_FILENAME} -f [OR]
         RewriteCond %{REQUEST_FILENAME} -d
@@ -93,6 +93,9 @@ With the settings below, handle backend calls in <strong>app.php</strong> file.
         RewriteRule ^ index.php [L]
     </IfModule>
     ```
+
+- The <code>/app/</code> prefix is case-sensitive: <code>/APP/forms</code> is not a backend call, it goes to <strong>index.php</strong>.
+- By default Apache answers <code>404</code> to a URL with an encoded slash (<code>%2F</code>) in its path, before PHP runs. If your identifiers can contain <code>/</code>, set <code>AllowEncodedSlashes NoDecode</code> in the server or virtual host configuration (it does not work in <strong>.htaccess</strong>), or send the value in the URL query.
 
 <br>
 
@@ -191,6 +194,7 @@ $router->run();
         - Can have access to the uploaded files (if any) via <code>$request->getFiles()</code>
         - <strong>Example</strong> -- Creating a new entry (we don't know the <strong>ID</strong> attribute yet)
     - <strong>Read</strong> can be achieved using <strong>GET</strong> HTTP method (accessible as <code>$router->get()</code>).
+        - A <strong>HEAD</strong> request runs the <strong>GET</strong> handler, but only the status and the headers are sent. <code>$request->requestMethod</code> is <code>GET</code> for it, so the access checks written for <strong>GET</strong> apply.
         - Can have <strong>URL query params</strong> which is an associative array accessible via <code>$request->getUrlQueryParams()</code> (parsed from the query part of the URL, i.e.: <code>/link?key1=val1&Key2=val2</code>)
         - <strong>Example</strong> -- Getting multiple items or data of a requested item (usually referred by an <strong>ID</strong> attribute)
     - <strong>Update</strong> can be achieved using <strong>PUT</strong> or <strong>PATCH</strong> HTTP method (accessible as <code>$router->put()</code> and <code>$router->patch()</code>).
@@ -209,6 +213,7 @@ $router->run();
 (i.e.: <code>'/images/:images'</code> can be accessed as <code>$request->urlParams['images']</code>).
 - If handling <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> requests, the <strong>request body</strong> sent to server can be accessed as an associative array using <code>$request->getBody()</code>.
     - The body must be a JSON object or array. In a <strong>POST</strong> form, send the JSON in the <code>data</code> field.
+    - Send the <code>Content-Type: application/json</code> header with a raw JSON body. Without it PHP can read the body as a form, and the framework answers <code>400</code>.
     - If the body is invalid, the framework answers <code>400</code> and the handler does not run. If the body is missing, <code>getBody()</code> returns an empty array.
     - If file(s) were uploaded, you can access them via <code>$request->getFiles()</code>.<br>
     Only works with <strong>POST</strong> requests.
@@ -366,12 +371,14 @@ The errors sent by the framework have a JSON body in this format:
 
 | Status | <code>code</code> | When |
 |---|---|---|
-| <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> request is not a JSON object or array |
+| <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> request is not a JSON object or array, or a <strong>POST</strong> form has fields but no <code>data</code> field |
 | <code>404</code> | <code>not_found</code> | No route matches the request |
-| <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods and <code>OPTIONS</code> |
-| <code>500</code> | <code>internal_error</code> | The handler threw an exception or a PHP <code>Error</code> |
+| <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods, <code>OPTIONS</code>, and <code>HEAD</code> if <code>GET</code> is registered |
+| <code>500</code> | <code>internal_error</code> | The handler, a hook or the code after <code>new Router(...)</code> in <strong>app.php</strong> threw an exception or a PHP <code>Error</code> |
 
 The details of a <code>500</code> error are never sent to the client, you can find them in the PHP error log.<br>
+If you set your own handler with <code>set_exception_handler()</code>, it is used for the exceptions thrown outside the handlers and the hooks.<br>
+<code>json_encode()</code> returns <code>false</code> for text that is not valid UTF-8 (i.e.: <code>?a=%FF</code>), and the response is empty with status <code>200</code>. Use <code>json_encode($response, JSON_THROW_ON_ERROR)</code> to get a <code>500</code> and a log entry instead.<br>
 The output of a handler is buffered until it returns, so nothing is sent from a failing handler. To stream a response, call <code>ob_end_flush()</code> at the start of the handler. After that, an exception is only logged, because the response has already started.
 
 <h4 id="cors">Calls from <strong>another domain</strong> (CORS)</h4>

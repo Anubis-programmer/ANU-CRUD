@@ -50,7 +50,7 @@ class CorsTest extends HttpTestCase {
         $response = $this->send('OPTIONS', '/app/forms');
 
         $this->assertSame(204, $response['status']);
-        $this->assertSame('GET, POST, OPTIONS', $response['headers']['allow']);
+        $this->assertSame('GET, HEAD, POST, OPTIONS', $response['headers']['allow']);
         $this->assertSame('', $response['body']);
         $this->assertNoHandlerRan();
     }
@@ -67,7 +67,7 @@ class CorsTest extends HttpTestCase {
 
         $this->assertSame(204, $response['status']);
         $this->assertSame('https://allowed.example', $response['headers']['access-control-allow-origin']);
-        $this->assertSame('GET, POST, OPTIONS', $response['headers']['access-control-allow-methods']);
+        $this->assertSame('GET, HEAD, POST, OPTIONS', $response['headers']['access-control-allow-methods']);
         $this->assertSame('content-type', $response['headers']['access-control-allow-headers']);
     }
 }

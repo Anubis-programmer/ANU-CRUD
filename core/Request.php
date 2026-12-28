@@ -40,7 +40,8 @@ class Request implements RequestInterface {
     }
 
     private function bootstrapSelf() {
-        $this->requestMethod = $this->getServerValue('REQUEST_METHOD', '');
+        $method = $this->getServerValue('REQUEST_METHOD', '');
+        $this->requestMethod = $method === 'HEAD' ? 'GET' : $method;
         $this->serverProtocol = $this->getServerValue('SERVER_PROTOCOL', 'HTTP/1.1');
         $this->parseRequestUri($this->getServerValue('REQUEST_URI', ''));
     }
@@ -141,7 +142,7 @@ class Request implements RequestInterface {
     }
 
     private function parseBody() {
-        $rawBody = empty($_POST) ? file_get_contents('php://input') : ($_POST['data'] ?? '');
+        $rawBody = empty($_POST) ? file_get_contents('php://input') : ($_POST['data'] ?? null);
 
         if($rawBody === '') {
             return [];

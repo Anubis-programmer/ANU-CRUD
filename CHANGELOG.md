@@ -17,9 +17,13 @@
 - HTTP method names are case-sensitive now, as in the HTTP standard: a `put` request no longer reaches a `PUT` route. Such a request skipped the body check before. (CRUD-21)
 - URL params, URL query params and `$request->requestUri` are now raw values, they are no longer HTML-escaped (`O'Neil` arrived as `O&#039;Neil` before). Escape them with `htmlspecialchars()` where you print HTML, and use prepared statements for SQL. Values saved to a database by an earlier version can contain escaped text. (CRUD-26)
 - `index.php` replaces `index.html` as the entry point of the UI. Rename your `index.html` to `index.php`, delete the old file, and update your `.htaccess`. If your HTML contains `<?` (such as `<?xml`), check that PHP does not run it. (CRUD-27)
+- A `POST` form that has fields but no `data` field now returns `400`, the fields were silently lost before. This includes a JSON body sent without the `Content-Type: application/json` header. A handler that read such fields from `$_POST` must get them in the `data` field.
+- Registering an unsupported method (such as `$router->gte()`) now throws a `BadMethodCallException`. It changed the status of other responses to `405` before.
+- The `/app/` prefix is case-sensitive in `.htaccess`. Remove the `NC` flag from your own copy too.
 
 ### Added
 
+- `HEAD` requests run the `GET` handler and get a response without a body. `Allow` lists `HEAD` where `GET` is registered.
 - `PATCH` support: `$router->patch()`. The request body works the same way as for `PUT`. (CRUD-25)
 - `$router->before()`: a hook that runs before every handler and can stop the request. The matched route is available as `$request->matchedRoute`. (CRUD-21)
 - `CORS_ALLOWED_ORIGINS` setting: the list of origins that can read the responses. (CRUD-14)
@@ -34,3 +38,4 @@
 - An uncaught exception or PHP `Error` in a handler now returns `500` in the common error format, without internal details. The details are written to the PHP error log. (CRUD-06)
 - `BASE_URI` (`app`) is removed only from the start of the path, so `/app/forms/app` reaches `/forms/:forms` with `forms = "app"`. (CRUD-08)
 - **Security:** a handler no longer runs after `exit`. An access check in `app.php` that ended with `exit` did not stop the request before. (CRUD-09)
+- An uncaught exception in `app.php` after `new Router(...)` now returns `500` in the common error format, without internal details. It returned `200` before.
