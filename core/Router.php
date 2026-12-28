@@ -3,6 +3,7 @@
 class Router {
     private $request;
     public $urlParams;
+    private $routes = [];
     private $supportedHttpMethods = ["GET", "POST", "PUT", "DELETE"];
 
     function __construct(RequestInterface $request) {
@@ -19,9 +20,7 @@ class Router {
             return;
         }
 
-        $this->{
-            strtolower($name)
-        }[$this->formatRoute($route)] = $method;
+        $this->routes[strtolower($name)][$this->formatRoute($route)] = $method;
     }
 
     private function formatRoute($route) {
@@ -43,9 +42,7 @@ class Router {
     }
 
     function resolve() {
-        $methodDictionary = $this->{
-            strtolower($this->request->requestMethod)
-        } ?? [];
+        $methodDictionary = $this->routes[strtolower($this->request->requestMethod)] ?? [];
         
         $formattedRoute = $this->formatRoute($this->request->requestUri);
         $formattedRouteSchema = $this->formatRoute($this->request->requestUriSchema);

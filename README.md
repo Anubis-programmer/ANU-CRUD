@@ -42,6 +42,9 @@
             <li>
                 <a href="#accessing-request-body">Accessing request body</a>
             </li>
+            <li>
+                <a href="#accessing-server-values">Accessing server values</a>
+            </li>
         </ul>
     </ul>
 </ul>
@@ -239,6 +242,25 @@ $router->post('/upload-images', function($request) {
     return json_encode($response);
 });
 ```
+
+<h4 id="accessing-server-values">Accessing <strong>server values</strong> (supported HTTP methods: <strong>GET</strong>, <strong>POST</strong>, <strong>PUT</strong> and <strong>DELETE</strong>)</h4>
+
+Use <code>$request->getServerValue($name, $default = null)</code> with the original <code>$_SERVER</code> key. If the key does not exist, <code>$default</code> is returned.<br>
+The values are returned unchanged, so escape them before printing them as HTML.
+
+```php
+$router->get('/client-info', function($request) {
+    $response = [
+        'ip' => $request->getServerValue('REMOTE_ADDR'),
+        'userAgent' => $request->getServerValue('HTTP_USER_AGENT', 'unknown')
+    ];
+
+    http_response_code(200);
+    return json_encode($response);
+});
+```
+
+The <code>requestMethod</code>, <code>requestUri</code>, <code>requestUriSchema</code> and <code>serverProtocol</code> values are also available as properties (i.e.: <code>$request->requestMethod</code>).
 
 <strong>Example</strong> - <i>login and logout functionalities</i>:
 

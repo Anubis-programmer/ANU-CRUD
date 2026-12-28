@@ -4,11 +4,17 @@ include_once('RequestInterface.php');
 
 class Request implements RequestInterface {
     public $urlParams;
+    public $requestMethod;
+    public $requestUri;
+    public $requestUriSchema;
+    public $serverProtocol;
     private $uriParams;
+    private $serverValues;
 
     public function __construct() {
         $this->urlParams = [];
         $this->uriParams = [];
+        $this->serverValues = $_SERVER;
         $this->bootstrapSelf();
     }
 
@@ -44,75 +50,66 @@ class Request implements RequestInterface {
     }
 
     private function bootstrapSelf() {
-        foreach($_SERVER as $key => $value) {
-            if($key == 'REQUEST_URI') {
-                $route = htmlspecialchars($value);
-                $this->setJSONResponseHeader($route);
-                $urlParts = explode('/', $route);
-                $urlArray = [];
-                $value = '/';
-                $valueSchema = '/';
-
-                foreach($urlParts as $url) {
-                    $trimmedValue = $this->extractUriParams(trim($url));
-                    
-                    if(strlen($trimmedValue) != 0 && $trimmedValue != BASE_URI) {
-                        array_push($urlArray, $trimmedValue);
-                    }
-                }
-
-                if(count($urlArray) >= 2) {
-                    for($i = 0; $i < count($urlArray); $i += 2) {
-                        $label = ':' . substr($urlArray[$i], 0, strlen($urlArray[$i]));
-                        
-                        if(array_key_exists($i + 1, $urlArray)) {
-                            array_push($this->urlParams, [
-                                'label' => $label,
-                                'value' => $urlArray[$i + 1]
-                            ]);
-                        }
-                    }
-                }
-
-                $value .= implode('/', $urlArray);
-                $tick = 0;
-
-                for($i = 0; $i < count($urlArray); $i++) {
-                    if($i % 2 == 0) {
-                        if($i > 0) {
-                            $valueSchema .= '/';
-                        }
-
-                        $valueSchema .= $urlArray[$i];
-                    } else {
-                        if($i > 0) {
-                            $valueSchema .= '/';
-                        }
-
-                        $valueSchema .= $this->urlParams[$tick]['label'];
-                        $tick++;
-                    }
-                }
-                
-                $this->requestUriSchema = $valueSchema;
-            }
-                
-            $this->{
-                $this->toCamelCase($key)
-            } = $value;
-        }
+        $this->requestMethod = $this->getServerValue('REQUEST_METHOD', '');
+        $this->serverProtocol = $this->getServerValue('SERVER_PROTOCOL', 'HTTP/1.1');
+        $this->parseRequestUri($this->getServerValue('REQUEST_URI', ''));
     }
 
-    private function toCamelCase($string) {
-        $result = strtolower($string);
-        preg_match_all('/_[a-z]/', $result, $matches);
+    private function parseRequestUri($uri) {
+        $route = htmlspecialchars($uri);
+        $this->setJSONResponseHeader($route);
+        $urlParts = explode('/', $route);
+        $urlArray = [];
+        $value = '/';
+        $valueSchema = '/';
 
-        foreach($matches[0] as $match) {
-            $c = str_replace('_', '', strtoupper($match));
-            $result = str_replace($match, $c, $result);
+        foreach($urlParts as $url) {
+            $trimmedValue = $this->extractUriParams(trim($url));
+
+            if(strlen($trimmedValue) != 0 && $trimmedValue != BASE_URI) {
+                array_push($urlArray, $trimmedValue);
+            }
         }
-        
-        return $result;
+
+        if(count($urlArray) >= 2) {
+            for($i = 0; $i < count($urlArray); $i += 2) {
+                $label = ':' . substr($urlArray[$i], 0, strlen($urlArray[$i]));
+
+                if(array_key_exists($i + 1, $urlArray)) {
+                    array_push($this->urlParams, [
+                        'label' => $label,
+                        'value' => $urlArray[$i + 1]
+                    ]);
+                }
+            }
+        }
+
+        $value .= implode('/', $urlArray);
+        $tick = 0;
+
+        for($i = 0; $i < count($urlArray); $i++) {
+            if($i % 2 == 0) {
+                if($i > 0) {
+                    $valueSchema .= '/';
+                }
+
+                $valueSchema .= $urlArray[$i];
+            } else {
+                if($i > 0) {
+                    $valueSchema .= '/';
+                }
+
+                $valueSchema .= $this->urlParams[$tick]['label'];
+                $tick++;
+            }
+        }
+
+        $this->requestUri = $value;
+        $this->requestUriSchema = $valueSchema;
+    }
+
+    public function getServerValue($name, $default = null) {
+        return $this->serverValues[$name] ?? $default;
     }
 
     public function getUrlQueryParams() {
