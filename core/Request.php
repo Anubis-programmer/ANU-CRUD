@@ -25,23 +25,6 @@ class Request implements RequestInterface {
         }
     }
 
-    private function extractUriParams($trimmedValue) {
-        $cleanTrimmedValue = $trimmedValue;
-
-        if(strpos($trimmedValue, '?') !== false) {
-            $urlWithUriParams = explode('?', $trimmedValue);
-
-            if(count($urlWithUriParams) > 1) {
-                $cleanTrimmedValue = trim($urlWithUriParams[0]);
-                $uriParamsString = $urlWithUriParams[1];
-
-                $this->setUriParams(explode('&amp;', $uriParamsString));
-            }
-        }
-
-        return $cleanTrimmedValue;
-    }
-
     private function setJSONResponseHeader($url) {
         if(strpos($url, '/' . BASE_URI . '/') !== false) {
             header("Access-Control-Allow-Origin: *");
@@ -56,7 +39,13 @@ class Request implements RequestInterface {
     }
 
     private function parseRequestUri($uri) {
-        $route = htmlspecialchars($uri);
+        $uriParts = explode('?', htmlspecialchars($uri), 2);
+        $route = $uriParts[0];
+
+        if(count($uriParts) > 1) {
+            $this->setUriParams(explode('&amp;', $uriParts[1]));
+        }
+
         $this->setJSONResponseHeader($route);
         $urlParts = explode('/', $route);
         $urlArray = [];
@@ -64,7 +53,7 @@ class Request implements RequestInterface {
         $valueSchema = '/';
 
         foreach($urlParts as $url) {
-            $trimmedValue = $this->extractUriParams(trim($url));
+            $trimmedValue = trim($url);
 
             if(strlen($trimmedValue) != 0 && $trimmedValue != BASE_URI) {
                 array_push($urlArray, $trimmedValue);
