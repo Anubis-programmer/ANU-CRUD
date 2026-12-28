@@ -48,6 +48,9 @@
             <li>
                 <a href="#error-format">Error format</a>
             </li>
+            <li>
+                <a href="#cors">Calls from another domain (CORS)</a>
+            </li>
         </ul>
     </ul>
 </ul>
@@ -288,11 +291,23 @@ The errors sent by the framework have a JSON body in this format:
 |---|---|---|
 | <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong> or <strong>PUT</strong> request is not a JSON object or array |
 | <code>404</code> | <code>not_found</code> | No route matches the request |
-| <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods |
+| <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods and <code>OPTIONS</code> |
 | <code>500</code> | <code>internal_error</code> | The handler threw an exception or a PHP <code>Error</code> |
 
 The details of a <code>500</code> error are never sent to the client, you can find them in the PHP error log.<br>
 The output of a handler is buffered until it returns, so nothing is sent from a failing handler. To stream a response, call <code>ob_end_flush()</code> at the start of the handler. After that, an exception is only logged, because the response has already started.
+
+<h4 id="cors">Calls from <strong>another domain</strong> (CORS)</h4>
+
+By default no CORS header is sent, so browsers only let pages from your own domain read the responses. To allow other domains, list their origins in <strong>core/config.php</strong>:
+
+```php
+define('CORS_ALLOWED_ORIGINS', ['https://my-frontend.com', 'http://localhost:3000']);
+```
+
+- An origin is the scheme, the host and the port (if it is not the default one), without a <code>/</code> at the end. It must match exactly, wildcards are not supported.
+- The framework answers <code>OPTIONS</code> requests of known routes with <code>204</code>, no handler runs.
+- The browser sends the preflight <code>OPTIONS</code> request without cookies and without the <code>Authorization</code> header. If you have an access check in <strong>app.php</strong>, let the <code>OPTIONS</code> requests through.
 
 <strong>Example</strong> - <i>login and logout functionalities</i>:
 

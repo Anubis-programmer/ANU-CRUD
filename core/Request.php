@@ -33,7 +33,6 @@ class Request implements RequestInterface {
 
     private function setJSONResponseHeader($url) {
         if(strpos($url, '/' . BASE_URI . '/') !== false) {
-            header("Access-Control-Allow-Origin: *");
             header("Content-Type: application/json; charset=UTF-8");
         }
     }

@@ -12,6 +12,13 @@
 - A `POST` or `PUT` request whose body is not a JSON object or array now returns `400`, and the handler does not run. This includes forms and files sent with `PUT`, because PHP only parses forms for `POST`. Their content was silently dropped from `getBody()` before. A missing body is still valid. (CRUD-05)
 - `RequestInterface` has a new method, `hasValidBody()`. (CRUD-05)
 - A request to a known route with a method that is not registered for it now returns `405` with an `Allow` header, it was `404` before. (CRUD-07)
+- No `Access-Control-Allow-Origin: *` header is sent any more. If another domain calls your API from a browser, add its origin to `CORS_ALLOWED_ORIGINS` in `core/config.php`. (CRUD-14)
+- `RequestInterface` has a new method, `getServerValue()`. (CRUD-14)
+
+### Added
+
+- `CORS_ALLOWED_ORIGINS` setting: the list of origins that can read the responses. (CRUD-14)
+- `OPTIONS` requests to a known route are answered with `204` and an `Allow` header, including the CORS preflight headers for allowed origins. The `Allow` header of a `405` response lists `OPTIONS` too. (CRUD-14)
 
 ### Fixed
 

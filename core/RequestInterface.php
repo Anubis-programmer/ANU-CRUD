@@ -1,6 +1,8 @@
 <?php
 
 interface RequestInterface {
+    public function getServerValue($name, $default = null);
+
     public function getUrlQueryParams();
 
     public function getBody();

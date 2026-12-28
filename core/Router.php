@@ -10,6 +10,7 @@ class Router {
     function __construct(RequestInterface $request) {
         $this->request = $request;
         $this->urlParams = [];
+        $this->sendCorsHeaders();
     }
 
     function __call($name, $args) {
@@ -40,6 +41,40 @@ class Router {
 
     private function defaultRequestHandler() {
         $this->sendError(404, 'not_found', 'Not found');
+    }
+
+    private function isOriginAllowed() {
+        $origin = $this->request->getServerValue('HTTP_ORIGIN');
+        $allowedOrigins = defined('CORS_ALLOWED_ORIGINS') ? CORS_ALLOWED_ORIGINS : [];
+
+        return in_array($origin, $allowedOrigins, true);
+    }
+
+    private function sendCorsHeaders() {
+        if(!defined('CORS_ALLOWED_ORIGINS') || empty(CORS_ALLOWED_ORIGINS)) {
+            return;
+        }
+
+        header('Vary: Origin', false);
+
+        if($this->isOriginAllowed()) {
+            header('Access-Control-Allow-Origin: ' . $this->request->getServerValue('HTTP_ORIGIN'));
+        }
+    }
+
+    private function optionsHandler($allowedMethods) {
+        $methodList = implode(', ', $allowedMethods);
+        http_response_code(204);
+        header('Allow: ' . $methodList);
+
+        if($this->isOriginAllowed()) {
+            $requestedHeaders = $this->request->getServerValue('HTTP_ACCESS_CONTROL_REQUEST_HEADERS');
+            header('Access-Control-Allow-Methods: ' . $methodList);
+
+            if(!empty($requestedHeaders)) {
+                header('Access-Control-Allow-Headers: ' . $requestedHeaders);
+            }
+        }
     }
 
     private function methodNotAllowedHandler($allowedMethods) {
@@ -101,6 +136,10 @@ class Router {
             }
         }
 
+        if(!empty($allowedMethods)) {
+            array_push($allowedMethods, 'OPTIONS');
+        }
+
         return $allowedMethods;
     }
 
@@ -129,6 +168,8 @@ class Router {
 
             if(empty($allowedMethods)) {
                 $this->defaultRequestHandler();
+            } else if($this->request->requestMethod == 'OPTIONS') {
+                $this->optionsHandler($allowedMethods);
             } else {
                 $this->methodNotAllowedHandler($allowedMethods);
             }
