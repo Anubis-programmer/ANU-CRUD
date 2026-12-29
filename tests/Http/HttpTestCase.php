@@ -13,7 +13,7 @@ abstract class HttpTestCase extends TestCase {
     public static function setUpBeforeClass(): void {
         self::$logFile = tempnam(sys_get_temp_dir(), 'anu');
         self::$port = self::findFreePort();
-        self::$server = proc_open([
+        self::$server = proc_open(array_merge([
             PHP_BINARY,
             '-d', 'error_reporting=-1',
             '-d', 'display_errors=1',
@@ -21,11 +21,14 @@ abstract class HttpTestCase extends TestCase {
             '-d', 'log_errors=1',
             '-d', 'output_buffering=0',
             '-d', 'error_log=' . self::$logFile,
-            '-S', '127.0.0.1:' . self::$port,
-            __DIR__ . '/../fixtures/app.php'
-        ], [['null'], ['null'], ['null']], $pipes);
+            '-S', '127.0.0.1:' . self::$port
+        ], static::serverArguments()), [['null'], ['null'], ['null']], $pipes);
 
         self::waitForServer();
+    }
+
+    protected static function serverArguments() {
+        return [__DIR__ . '/../fixtures/app.php'];
     }
 
     public static function tearDownAfterClass(): void {

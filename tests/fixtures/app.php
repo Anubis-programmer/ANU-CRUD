@@ -3,7 +3,7 @@
 $scenario = $_SERVER['HTTP_X_SCENARIO'] ?? '';
 
 if($scenario === 'real-app') {
-    require __DIR__ . '/../../app.php';
+    require __DIR__ . '/../../public/app.php';
 
     return;
 }

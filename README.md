@@ -11,6 +11,9 @@
 
 <ul>
     <li>
+        <a href="#layout">Folder layout and web root</a>
+    </li>
+    <li>
         <a href="#htaccess">The .htaccess file</a>
     </li>
     <li>
@@ -72,6 +75,38 @@ To use <strong><code>ANU-CRUD</code> PHP</strong> backend server application, yo
 - The <strong>index.php</strong> file is responsible for the presentation.
 - The <strong>app.php</strong> file handles the API calls.
 - The <strong>.htaccess</strong> file contains settings in order to call end-points using a CRUD URL syntax.
+
+<br>
+
+<h2 id="layout">Folder layout and web root</h2>
+
+```
+public/   .htaccess, app.php, index.php
+core/     the framework and its config.php
+data/     files of your application (optional)
+tests/
+vendor/
+```
+
+- Only the <strong>public</strong> folder may be reachable from the internet. Set it as the web root (<code>DocumentRoot</code>), <strong>never the project folder</strong>: that would publish your git history, configuration and uploads.
+- Put the files that the browser loads directly (i.e.: CSS, JavaScript, images) into <strong>public</strong>, and everything else outside of it.
+- You can rename the <strong>public</strong> folder without changing the code, if your host requires another name (i.e.: <code>public_html</code>). Keep it directly in the project folder, next to <strong>core</strong>.
+
+<strong>Example</strong> - <i>Apache virtual host</i>:
+
+```apache
+<VirtualHost *:80>
+    ServerName my-domain-name.com
+    DocumentRoot "/var/www/my-project/public"
+
+    <Directory "/var/www/my-project/public">
+        AllowOverride All
+        Require all granted
+    </Directory>
+</VirtualHost>
+```
+
+<code>AllowOverride All</code> is needed for the <strong>.htaccess</strong> file, and the <code>mod_rewrite</code> module must be enabled.
 
 <br>
 
@@ -164,7 +199,7 @@ Then print the title in the HTML: <code>&lt;title>&lt;?= htmlspecialchars($title
 ```php
 // If we need to use the $_SESSION superglobal array:
 session_start();
-define('BASE_PATH', dirname(realpath(__FILE__)) . '/');
+define('BASE_PATH', dirname(__DIR__) . '/');
 define('CORE_PATH', BASE_PATH . 'core/');
 // Must-have imports:
 include_once(CORE_PATH . 'config.php');
@@ -451,4 +486,5 @@ composer test
 - The unit tests (<code>tests/Unit</code>) check the URL parsing. The HTTP tests (<code>tests/Http</code>) start the built-in PHP server on a free port and send real requests to <code>tests/fixtures/app.php</code>.
 - To run the tests of one issue, use its group: <code>composer test -- --group CRUD-05</code>
 - The tests also run on GitHub after every push, on PHP 8.2 and 8.4.
+- The <code>tests/Http/WebRootTest.php</code> file checks a copy of the project with a renamed web root. The <strong>.htaccess</strong> rules are not tested, because the built-in PHP server does not use them.
 - Do not copy the <code>tests</code> and <code>vendor</code> folders to a public server.

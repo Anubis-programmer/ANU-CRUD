@@ -1,5 +1,16 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- **Security:** the web root is now the `public/` folder, which contains only `.htaccess`, `app.php` and `index.php`. Before, the web server could also serve the git history, the configuration, `data/` and `vendor/`. (CRUD-28) To upgrade:
+  - Move your `.htaccess`, `app.php`, `index.php` and the files that the browser loads directly (CSS, JavaScript, images) into `public/`. Do not leave a copy in the project folder.
+  - Point the `DocumentRoot` of your virtual host to `public/`. Until you do this, the project files stay reachable.
+  - In `app.php`, use `define('BASE_PATH', dirname(__DIR__) . '/');`.
+  - Check the relative file paths in your code, because they can now start from `public/`. Use `BASE_PATH` or `DATA_PATH` instead.
+  - Files in `data/` no longer have a URL. If the browser needs them, send them from a handler.
+
 ## 2.0.0 - 2026-12-29
 
 ### Breaking changes

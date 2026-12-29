@@ -2,7 +2,7 @@
 
 session_start();
 
-define('BASE_PATH', dirname(realpath(__FILE__)) . '/');
+define('BASE_PATH', dirname(__DIR__) . '/');
 define('CORE_PATH', BASE_PATH . 'core/');
 define('DATA_PATH', BASE_PATH . 'data/');
 
