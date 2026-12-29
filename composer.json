@@ -1,11 +1,18 @@
 {
+    "name": "anubis-programmer/anu-crud",
     "description": "ANU-CRUD PHP framework",
+    "type": "library",
     "license": "MIT",
     "require": {
         "php": ">=8.2"
     },
     "require-dev": {
         "phpunit/phpunit": "^11.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "AnuCrud\\": "core/"
+        }
     },
     "autoload-dev": {
         "psr-4": {

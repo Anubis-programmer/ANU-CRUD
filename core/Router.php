@@ -1,5 +1,10 @@
 <?php
 
+namespace AnuCrud;
+
+use BadMethodCallException;
+use Throwable;
+
 class Router {
     private $request;
     public $urlParams;

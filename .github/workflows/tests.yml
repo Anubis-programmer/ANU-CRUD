@@ -19,4 +19,18 @@ jobs:
           php-version: ${{ matrix.php }}
           coverage: none
       - run: composer install --no-interaction --no-progress
-      - run: composer test
+      - name: Start Apache
+        run: |
+          mkdir apache-site
+          cp public/.htaccess public/index.php apache-site/
+          echo "<?php require '/project/tests/fixtures/app.php';" > apache-site/app.php
+          docker run -d --name apache -p 127.0.0.1:8080:80 \
+            -v "$PWD:/project:ro" -v "$PWD/apache-site:/var/www/html:ro" \
+            php:${{ matrix.php }}-apache sh -c 'a2enmod rewrite && exec apache2-foreground'
+          curl --silent --output /dev/null --retry 30 --retry-delay 1 --retry-all-errors http://127.0.0.1:8080/
+      - run: composer test -- --fail-on-skipped
+        env:
+          APACHE_URL: http://127.0.0.1:8080
+      - name: Show the Apache log
+        if: failure()
+        run: docker logs apache

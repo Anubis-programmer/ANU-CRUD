@@ -11,6 +11,14 @@
 
 <ul>
     <li>
+        <a href="#installation">Installation and update</a>
+    </li>
+    <ul>
+        <li>
+            <a href="#moving-from-a-copy">Moving from a copied version</a>
+        </li>
+    </ul>
+    <li>
         <a href="#layout">Folder layout and web root</a>
     </li>
     <li>
@@ -78,19 +86,62 @@ To use <strong><code>ANU-CRUD</code> PHP</strong> backend server application, yo
 
 <br>
 
+<h2 id="installation">Installation and update</h2>
+
+You need PHP 8.2 or newer, <a href="https://getcomposer.org">Composer</a> and git. The package is installed from GitHub, it is not on Packagist. Run these commands in the folder of your project (skip the first one if you already have a <strong>composer.json</strong>):
+
+```
+composer init --no-interaction --name=my-company/my-project
+composer config repositories.anu-crud vcs https://github.com/Anubis-programmer/ANU-CRUD
+composer require anubis-programmer/anu-crud:^4.0
+```
+
+Then copy the starter files into your project. Do this only once, because it overwrites your own files:
+
+```
+cp vendor/anubis-programmer/anu-crud/config.php .
+cp -r vendor/anubis-programmer/anu-crud/public .
+```
+
+- From now on <strong>config.php</strong> and the <strong>public</strong> folder belong to your application, edit them there. Never edit the files in <strong>vendor</strong>, an update overwrites them.
+- <strong>config.php</strong> must define both settings: <code>BASE_URI</code> (the prefix of the backend calls, the same as in <strong>.htaccess</strong>) and <code>CORS_ALLOWED_ORIGINS</code> (see <a href="#cors">CORS</a>).
+- Commit <strong>composer.json</strong> and <strong>composer.lock</strong>, but not the <strong>vendor</strong> folder. On another machine <code>composer install</code> downloads the same versions.
+
+To get a new version:
+
+```
+composer update anubis-programmer/anu-crud
+```
+
+This does not change your <strong>config.php</strong> and <strong>public</strong> folder. If the starter files changed in the new version, the <a href="CHANGELOG.md">changelog</a> tells you what to change in your copy. A new major version (i.e.: 5.0.0) can break your code, so it is only installed if you change <code>^4.0</code> in <strong>composer.json</strong>.
+
+<h3 id="moving-from-a-copy">Moving from a copied version</h3>
+
+These steps start from version 3.0.0. If your copy is older, first follow the <a href="CHANGELOG.md">changelog</a> up to 3.0.0.
+
+1. Move <strong>core/config.php</strong> to <strong>config.php</strong> in the project folder.
+2. Delete the files of the framework: the <strong>core</strong> folder, and its <strong>tests</strong>, <strong>vendor</strong>, <strong>composer.json</strong>, <strong>composer.lock</strong> and <strong>phpunit.xml</strong>, if you copied them. Keep everything that you wrote yourself.
+3. Run the installation commands above, but <strong>do not copy the starter files</strong>.
+4. In <strong>public/app.php</strong>, replace the three <code>include_once</code> lines and <code>CORE_PATH</code> with the lines in <a href="#constants-and-imports">Defining constants and importing</a>.
+5. Add <code>use AnuCrud\Request;</code> and <code>use AnuCrud\Router;</code> to the top of every file that uses these classes, and <code>use AnuCrud\RequestInterface;</code> where you use the interface.
+6. In <strong>public/.htaccess</strong>, change the <code>app/</code> rule to <code>RewriteRule ^app/ app.php [L]</code>.
+
+<br>
+
 <h2 id="layout">Folder layout and web root</h2>
 
 ```
-public/   .htaccess, app.php, index.php
-core/     the framework and its config.php
-data/     files of your application (optional)
-tests/
-vendor/
+public/        .htaccess, app.php, index.php
+config.php     the settings of the framework
+data/          files of your application (optional)
+composer.json
+composer.lock
+vendor/        the framework, managed by Composer
 ```
 
 - Only the <strong>public</strong> folder may be reachable from the internet. Set it as the web root (<code>DocumentRoot</code>), <strong>never the project folder</strong>: that would publish your git history, configuration and uploads.
 - Put the files that the browser loads directly (i.e.: CSS, JavaScript, images) into <strong>public</strong>, and everything else outside of it.
-- You can rename the <strong>public</strong> folder without changing the code, if your host requires another name (i.e.: <code>public_html</code>). Keep it directly in the project folder, next to <strong>core</strong>.
+- You can rename the <strong>public</strong> folder without changing the code, if your host requires another name (i.e.: <code>public_html</code>). Keep it directly in the project folder, next to <strong>vendor</strong>.
 
 <strong>Example</strong> - <i>Apache virtual host</i>:
 
@@ -112,15 +163,15 @@ vendor/
 
 <h2 id="htaccess">The <strong>.htaccess</strong> file</h2>
 
-- This file tells the server to redirect all backend calls to <strong>app.php</strong> file with the URL stored within <code>q</code> URI query param<br>
-(i.e.: the `http://my-domain-name.com/my/endpoint/url` will be redirected to `http://my-domain-name.com/app.php?q=my/endpoint/url`).<br>
+- This file tells the server to run <strong>app.php</strong> for every URL that starts with <code>/app/</code>
+(i.e.: `http://my-domain-name.com/app/my/endpoint/url`). The URL does not change, the framework reads the path and the query params from it.<br>
 With the settings below, handle backend calls in <strong>app.php</strong> file.
 
     ```
     <IfModule mod_rewrite.c>
         RewriteEngine on
         RewriteBase /
-        RewriteRule ^app/(.*)$ app.php?q=$1 [L]
+        RewriteRule ^app/ app.php [L]
         RewriteRule ^$ index.php [L]
         RewriteCond %{REQUEST_FILENAME} -f [OR]
         RewriteCond %{REQUEST_FILENAME} -d
@@ -197,14 +248,15 @@ Then print the title in the HTML: <code>&lt;title>&lt;?= htmlspecialchars($title
 <h3 id="constants-and-imports">Defining constants and importing</h3>
 
 ```php
+use AnuCrud\Request;
+use AnuCrud\Router;
+
 // If we need to use the $_SESSION superglobal array:
 session_start();
 define('BASE_PATH', dirname(__DIR__) . '/');
-define('CORE_PATH', BASE_PATH . 'core/');
 // Must-have imports:
-include_once(CORE_PATH . 'config.php');
-include_once(CORE_PATH . 'Request.php');
-include_once(CORE_PATH . 'Router.php');
+require_once(BASE_PATH . 'vendor/autoload.php');
+require_once(BASE_PATH . 'config.php');
 ```
 
 <h3 id="router-and-request">Instantiating the <code>Router</code> with its <code>Request</code> parameter</h3>
@@ -418,7 +470,7 @@ The output of a handler is buffered until it returns, so nothing is sent from a 
 
 <h4 id="cors">Calls from <strong>another domain</strong> (CORS)</h4>
 
-By default no CORS header is sent, so browsers only let pages from your own domain read the responses. To allow other domains, list their origins in <strong>core/config.php</strong>:
+By default no CORS header is sent, so browsers only let pages from your own domain read the responses. To allow other domains, list their origins in <strong>config.php</strong>:
 
 ```php
 define('CORS_ALLOWED_ORIGINS', ['https://my-frontend.com', 'http://localhost:3000']);
@@ -471,7 +523,7 @@ $router->get('/logout', function() {
 
 <h2 id="tests">Running the tests</h2>
 
-The framework itself has no dependency, <a href="https://getcomposer.org">Composer</a> is only needed for the tests. Install the development tools once:
+This section is for the development of the framework, in a clone of its repository. The framework itself has no dependency apart from PHP. Install the development tools once:
 
 ```
 composer install
@@ -486,5 +538,7 @@ composer test
 - The unit tests (<code>tests/Unit</code>) check the URL parsing. The HTTP tests (<code>tests/Http</code>) start the built-in PHP server on a free port and send real requests to <code>tests/fixtures/app.php</code>.
 - To run the tests of one issue, use its group: <code>composer test -- --group CRUD-05</code>
 - The tests also run on GitHub after every push, on PHP 8.2 and 8.4.
-- The <code>tests/Http/WebRootTest.php</code> file checks a copy of the project with a renamed web root. The <strong>.htaccess</strong> rules are not tested, because the built-in PHP server does not use them.
-- Do not copy the <code>tests</code> and <code>vendor</code> folders to a public server.
+- The <code>tests/Http/WebRootTest.php</code> file checks a copy of the project with a renamed web root.
+- The <code>tests/Http/ApacheTest.php</code> file checks the <strong>.htaccess</strong> rules, because the built-in PHP server does not use them. It is skipped unless the <code>APACHE_URL</code> environment variable has the address of an Apache server (i.e.: <code>http://127.0.0.1:8080</code>). The web root of that server needs a copy of <strong>public/.htaccess</strong> and <strong>public/index.php</strong>, and an <strong>app.php</strong> that loads <code>tests/fixtures/app.php</code>. On GitHub this is set up in <code>.github/workflows/tests.yml</code>.
+- The <code>tests/Http/PackageTest.php</code> file installs the package into an empty project with Composer and git, then updates it. It is skipped if you do not start the tests with <code>composer test</code>.
+- The <strong>public</strong> folder and <strong>config.php</strong> of the repository are the starter files, so the repository also works as an application after <code>composer install</code>.

@@ -2,10 +2,10 @@
 
 namespace AnuCrud\Tests\Unit;
 
+use AnuCrud\Request;
 use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Request;
 
 class RequestTest extends TestCase {
     private $originalServer;

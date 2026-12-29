@@ -31,6 +31,10 @@ abstract class HttpTestCase extends TestCase {
         return [__DIR__ . '/../fixtures/app.php'];
     }
 
+    protected static function baseUrl() {
+        return 'http://127.0.0.1:' . self::$port;
+    }
+
     public static function tearDownAfterClass(): void {
         self::stopServer();
         unlink(self::$logFile);
@@ -84,7 +88,7 @@ abstract class HttpTestCase extends TestCase {
             $headerLines[] = "$name: $value";
         }
 
-        $stream = fopen('http://127.0.0.1:' . self::$port . $path, 'r', false, stream_context_create([
+        $stream = fopen(static::baseUrl() . $path, 'r', false, stream_context_create([
             'http' => [
                 'method' => $method,
                 'header' => $headerLines,

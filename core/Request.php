@@ -1,6 +1,6 @@
 <?php
 
-include_once('RequestInterface.php');
+namespace AnuCrud;
 
 class Request implements RequestInterface {
     public $urlParams;

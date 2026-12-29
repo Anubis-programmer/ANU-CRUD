@@ -1,5 +1,8 @@
 <?php
 
+use AnuCrud\Request;
+use AnuCrud\Router;
+
 $scenario = $_SERVER['HTTP_X_SCENARIO'] ?? '';
 
 if($scenario === 'real-app') {
@@ -12,11 +15,10 @@ if($scenario === 'cors') {
     define('BASE_URI', 'app');
     define('CORS_ALLOWED_ORIGINS', ['https://allowed.example', 'http://localhost:3000']);
 } else {
-    require_once __DIR__ . '/../../core/config.php';
+    require_once __DIR__ . '/../../config.php';
 }
 
-require_once __DIR__ . '/../../core/Request.php';
-require_once __DIR__ . '/../../core/Router.php';
+require_once __DIR__ . '/../../vendor/autoload.php';
 
 $router = new Router(new Request);
 

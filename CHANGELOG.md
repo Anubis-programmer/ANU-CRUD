@@ -1,5 +1,18 @@
 # Changelog
 
+## Unreleased
+
+### Breaking changes
+
+- The framework is now a Composer package, `anubis-programmer/anu-crud`, and its files are not copied into the application any more. The README describes the installation, the update and the move from a copied version. (CRUD-30)
+- The classes are in the `AnuCrud` namespace. Add `use AnuCrud\Request;` and `use AnuCrud\Router;` to the files that use them. (CRUD-30)
+- The classes are loaded by `vendor/autoload.php`. `Request.php` no longer includes `RequestInterface.php`, and the starter `app.php` no longer defines `CORE_PATH`. (CRUD-30)
+- The settings moved from `core/config.php` to `config.php` in the project folder. (CRUD-30)
+
+### Fixed
+
+- A space (`%20`) in the path no longer returns `403` under Apache. Update the `app/` rule in your own `.htaccess`: `RewriteRule ^app/ app.php [L]`. The `q` query parameter is not set any more, the framework never used it. (CRUD-29)
+
 ## 3.0.0 - 2026-12-29
 
 ### Breaking changes

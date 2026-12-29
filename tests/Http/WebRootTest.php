@@ -10,7 +10,7 @@ class WebRootTest extends HttpTestCase {
     private const PROJECT_FILES = [
         'public/app.php' => 'public_html/app.php',
         'public/index.php' => 'public_html/index.php',
-        'core/config.php' => 'core/config.php',
+        'config.php' => 'config.php',
         'core/Request.php' => 'core/Request.php',
         'core/RequestInterface.php' => 'core/RequestInterface.php',
         'core/Router.php' => 'core/Router.php',
@@ -23,10 +23,16 @@ class WebRootTest extends HttpTestCase {
         self::$projectPath = sys_get_temp_dir() . '/anu-crud-' . bin2hex(random_bytes(8));
         mkdir(self::$projectPath . '/public_html', 0700, true);
         mkdir(self::$projectPath . '/core');
+        mkdir(self::$projectPath . '/vendor');
 
         foreach(self::PROJECT_FILES as $source => $target) {
             copy(__DIR__ . '/../../' . $source, self::$projectPath . '/' . $target);
         }
+
+        file_put_contents(
+            self::$projectPath . '/vendor/autoload.php',
+            '<?php require ' . var_export(realpath(__DIR__ . '/../../vendor/autoload.php'), true) . ';'
+        );
 
         parent::setUpBeforeClass();
     }
@@ -42,13 +48,15 @@ class WebRootTest extends HttpTestCase {
             unlink(self::$projectPath . '/' . $target);
         }
 
+        unlink(self::$projectPath . '/vendor/autoload.php');
+        rmdir(self::$projectPath . '/vendor');
         rmdir(self::$projectPath . '/public_html');
         rmdir(self::$projectPath . '/core');
         rmdir(self::$projectPath);
     }
 
     public function testAppFileFindsTheProjectFromARenamedWebRoot() {
-        $this->assertError(404, 'not_found', $this->send('GET', '/app.php?q=nope'));
+        $this->assertError(404, 'not_found', $this->send('GET', '/app.php'));
         $this->assertSame('', $this->readLog());
     }
 
@@ -73,9 +81,11 @@ class WebRootTest extends HttpTestCase {
     public static function pathsOutsideTheWebRoot() {
         return [
             ['/composer.json'],
-            ['/core/config.php'],
+            ['/config.php'],
+            ['/core/Router.php'],
             ['/../composer.json'],
-            ['/../core/config.php'],
+            ['/../config.php'],
+            ['/../core/Router.php'],
             ['/%2e%2e/composer.json']
         ];
     }

@@ -1,5 +1,7 @@
 <?php
 
+namespace AnuCrud;
+
 interface RequestInterface {
     public function getServerValue($name, $default = null);
 

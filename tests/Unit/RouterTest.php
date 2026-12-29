@@ -2,10 +2,10 @@
 
 namespace AnuCrud\Tests\Unit;
 
+use AnuCrud\Request;
+use AnuCrud\Router;
 use PHPUnit\Framework\Attributes\Group;
 use PHPUnit\Framework\TestCase;
-use Request;
-use Router;
 
 class RouterTest extends TestCase {
     private $originalServer;

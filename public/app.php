@@ -1,14 +1,15 @@
 <?php
 
+use AnuCrud\Request;
+use AnuCrud\Router;
+
 session_start();
 
 define('BASE_PATH', dirname(__DIR__) . '/');
-define('CORE_PATH', BASE_PATH . 'core/');
 define('DATA_PATH', BASE_PATH . 'data/');
 
-include_once(CORE_PATH . 'config.php');
-include_once(CORE_PATH . 'Request.php');
-include_once(CORE_PATH . 'Router.php');
+require_once(BASE_PATH . 'vendor/autoload.php');
+require_once(BASE_PATH . 'config.php');
 
 $router = new Router(new Request);
 
