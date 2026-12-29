@@ -11,9 +11,13 @@ if($scenario === 'real-app') {
     return;
 }
 
-if($scenario === 'cors') {
+if(in_array($scenario, ['cors', 'cors-credentials'], true)) {
     define('BASE_URI', 'app');
     define('CORS_ALLOWED_ORIGINS', ['https://allowed.example', 'http://localhost:3000']);
+
+    if($scenario === 'cors-credentials') {
+        define('CORS_ALLOW_CREDENTIALS', true);
+    }
 } else {
     require_once __DIR__ . '/../../config.php';
 }
@@ -63,7 +67,7 @@ $router->get('/error', function() {
     return undefined_secret_function();
 });
 
-if($scenario === 'hooks') {
+if($scenario === 'hooks' || $scenario === 'cors-credentials') {
     foreach(['first', 'second'] as $name) {
         $router->before(function($request) use ($name) {
             error_log("HOOK $name: {$request->requestMethod} {$request->matchedRoute}");

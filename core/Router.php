@@ -63,7 +63,38 @@ class Router {
 
         if($this->isOriginAllowed()) {
             header('Access-Control-Allow-Origin: ' . $this->request->getServerValue('HTTP_ORIGIN'));
+
+            if($this->isSettingEnabled('CORS_ALLOW_CREDENTIALS')) {
+                header('Access-Control-Allow-Credentials: true');
+            }
         }
+    }
+
+    private function isSettingEnabled($name) {
+        return defined($name) && constant($name) === true;
+    }
+
+    private function isSameOrigin() {
+        if($this->request->getServerValue('HTTP_SEC_FETCH_SITE') === 'same-origin') {
+            return true;
+        }
+
+        $originParts = explode('://', $this->request->getServerValue('HTTP_ORIGIN'), 2);
+        $host = $this->request->getServerValue('HTTP_HOST', '');
+
+        return $host !== '' && strcasecmp($originParts[1] ?? '', $host) === 0;
+    }
+
+    private function isForgedRequest() {
+        if(!$this->isSettingEnabled('CSRF_PROTECTION') && !$this->isSettingEnabled('CORS_ALLOW_CREDENTIALS')) {
+            return false;
+        }
+
+        if($this->request->requestMethod === 'GET' || is_null($this->request->getServerValue('HTTP_ORIGIN'))) {
+            return false;
+        }
+
+        return !$this->isSameOrigin() && !$this->isOriginAllowed();
     }
 
     private function optionsHandler($allowedMethods) {
@@ -102,6 +133,12 @@ class Router {
     }
 
     private function handleRequest($method) {
+        if($this->isForgedRequest()) {
+            $this->sendError(403, 'origin_not_allowed', 'The origin of the request is not allowed');
+
+            return null;
+        }
+
         foreach($this->beforeHooks as $hook) {
             $response = call_user_func($hook, $this->request);
 

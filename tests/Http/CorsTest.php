@@ -70,4 +70,32 @@ class CorsTest extends HttpTestCase {
         $this->assertSame('GET, HEAD, POST, OPTIONS', $response['headers']['access-control-allow-methods']);
         $this->assertSame('content-type', $response['headers']['access-control-allow-headers']);
     }
+
+    #[Group('cors-credentials')]
+    public function testCredentialsAreAllowedForListedOrigin() {
+        foreach(['GET', 'OPTIONS'] as $method) {
+            $response = $this->send($method, '/app/forms', '', [
+                'X-Scenario' => 'cors-credentials',
+                'Origin' => 'https://allowed.example'
+            ]);
+
+            $this->assertSame('https://allowed.example', $response['headers']['access-control-allow-origin']);
+            $this->assertSame('true', $response['headers']['access-control-allow-credentials']);
+        }
+    }
+
+    #[Group('cors-credentials')]
+    public function testCredentialsAreNotAllowedForUnlistedOrigin() {
+        $this->assertNoCorsHeader($this->send('GET', '/app/forms', '', [
+            'X-Scenario' => 'cors-credentials',
+            'Origin' => 'https://other.example'
+        ]));
+    }
+
+    #[Group('cors-credentials')]
+    public function testCredentialsAreNotAllowedByDefault() {
+        $response = $this->sendWithCors('GET', '/app/forms', 'https://allowed.example');
+
+        $this->assertArrayNotHasKey('access-control-allow-credentials', $response['headers']);
+    }
 }

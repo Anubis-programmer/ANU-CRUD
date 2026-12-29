@@ -1,5 +1,12 @@
 # Changelog
 
+## 4.1.0 - 2026-12-29
+
+### Added
+
+- `CSRF_PROTECTION` setting: refuses the `POST`, `PUT`, `PATCH` and `DELETE` requests that a browser sends from another origin, with `403` and the `origin_not_allowed` code. The origins in `CORS_ALLOWED_ORIGINS` are let through. It is on in the starter `config.php`, but off if the setting is missing. To turn it on in an existing application, add `define('CSRF_PROTECTION', true);` to your `config.php`.
+- `CORS_ALLOW_CREDENTIALS` setting: lets the origins in `CORS_ALLOWED_ORIGINS` send cookies, so session login works from another subdomain. It is off by default, and turning it on also turns on the CSRF protection.
+
 ## 4.0.0 - 2026-12-29
 
 ### Breaking changes

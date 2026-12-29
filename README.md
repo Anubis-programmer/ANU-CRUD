@@ -65,6 +65,9 @@
             <li>
                 <a href="#cors">Calls from another domain (CORS)</a>
             </li>
+            <li>
+                <a href="#csrf">Protection against forged requests (CSRF)</a>
+            </li>
         </ul>
     </ul>
     <li>
@@ -104,7 +107,7 @@ cp -r vendor/anubis-programmer/anu-crud/public .
 ```
 
 - From now on <strong>config.php</strong> and the <strong>public</strong> folder belong to your application, edit them there. Never edit the files in <strong>vendor</strong>, an update overwrites them.
-- <strong>config.php</strong> must define both settings: <code>BASE_URI</code> (the prefix of the backend calls, the same as in <strong>.htaccess</strong>) and <code>CORS_ALLOWED_ORIGINS</code> (see <a href="#cors">CORS</a>).
+- <strong>config.php</strong> must define <code>BASE_URI</code> (the prefix of the backend calls, the same as in <strong>.htaccess</strong>) and <code>CORS_ALLOWED_ORIGINS</code> (see <a href="#cors">CORS</a>). <code>CORS_ALLOW_CREDENTIALS</code> and <a href="#csrf"><code>CSRF_PROTECTION</code></a> are optional, they are off if they are missing.
 - Commit <strong>composer.json</strong> and <strong>composer.lock</strong>, but not the <strong>vendor</strong> folder. On another machine <code>composer install</code> downloads the same versions.
 
 To get a new version:
@@ -459,6 +462,7 @@ The errors sent by the framework have a JSON body in this format:
 | Status | <code>code</code> | When |
 |---|---|---|
 | <code>400</code> | <code>invalid_body</code> | The body of a <strong>POST</strong>, <strong>PUT</strong> or <strong>PATCH</strong> request is not a JSON object or array, or a <strong>POST</strong> form has fields but no <code>data</code> field |
+| <code>403</code> | <code>origin_not_allowed</code> | The <a href="#csrf">CSRF protection</a> refused a request that was sent from another origin |
 | <code>404</code> | <code>not_found</code> | No route matches the request |
 | <code>405</code> | <code>method_not_allowed</code> | The route exists, but not for this HTTP method. The <code>Allow</code> header lists the registered methods, <code>OPTIONS</code>, and <code>HEAD</code> if <code>GET</code> is registered |
 | <code>500</code> | <code>internal_error</code> | The handler, a hook or the code after <code>new Router(...)</code> in <strong>app.php</strong> threw an exception or a PHP <code>Error</code> |
@@ -479,6 +483,37 @@ define('CORS_ALLOWED_ORIGINS', ['https://my-frontend.com', 'http://localhost:300
 - An origin is the scheme, the host and the port (if it is not the default one), without a <code>/</code> at the end. It must match exactly, wildcards are not supported.
 - The framework answers <code>OPTIONS</code> requests of known routes with <code>204</code>, no handler runs.
 - The browser sends the preflight <code>OPTIONS</code> request without cookies and without the <code>Authorization</code> header. <code>before</code> hooks do not run for it. If you have an access check outside the hooks in <strong>app.php</strong>, let the <code>OPTIONS</code> requests through.
+
+<strong>Cookies and session login from another subdomain</strong> (i.e.: the frontend is on <code>https://app.my-domain.com</code>, the backend is on <code>https://api.my-domain.com</code>):
+
+```php
+define('CORS_ALLOWED_ORIGINS', ['https://app.my-domain.com']);
+define('CORS_ALLOW_CREDENTIALS', true);
+```
+
+The frontend must ask for the cookies in every call, the login included:
+
+```js
+fetch('https://api.my-domain.com/app/forms', { credentials: 'include' });
+```
+
+- List only the origins that you trust: their pages can read and change everything that the logged in user can.
+- This also turns on the <a href="#csrf">CSRF protection</a>, even if <code>CSRF_PROTECTION</code> is <code>false</code>.
+- If the two domains are completely different, the cookie also needs <code>SameSite=None; Secure</code> and HTTPS, and some browsers block it anyway. Use subdomains of the same domain, or one domain.
+
+<h4 id="csrf">Protection against <strong>forged requests</strong> (CSRF)</h4>
+
+A page of another site can send a request to your backend, and the browser may attach the cookies of the logged in user. To refuse these requests, turn on the protection in <strong>config.php</strong>. It is already on in the starter file:
+
+```php
+define('CSRF_PROTECTION', true);
+```
+
+- A <strong>POST</strong>, <strong>PUT</strong>, <strong>PATCH</strong> or <strong>DELETE</strong> request is refused with <code>403</code> if the browser sent it from another origin that is not in <code>CORS_ALLOWED_ORIGINS</code>. The hooks and the handler do not run.
+- <strong>GET</strong> requests are not checked, so a <strong>GET</strong> handler must not change data.
+- Only the handlers and the hooks are protected, the other code in <strong>app.php</strong> runs before the check.
+- Requests without an <code>Origin</code> header are let through, because they do not come from a page in a modern browser (i.e.: <code>curl</code> or another server). This is not a login check, you still need one.
+- Behind a reverse proxy, forward the original <code>Host</code> header (Apache: <code>ProxyPreserveHost On</code>), otherwise the requests of your own pages can be refused in older browsers and without HTTPS.
 
 <strong>Example</strong> - <i>login and logout functionalities</i>:
 
